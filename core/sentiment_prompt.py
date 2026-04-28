@@ -18,6 +18,10 @@ def get_sentiment_analysis_prompt(comment: str) -> tuple:
     """
     获取情绪分析的 Prompt（与微调训练时一致）
 
+    .. deprecated::
+        本函数已迁移到 skills/sentiment_analyze.skill.md，
+        请通过 llm_service.SkillLoader 加载。本函数保留以兼容旧代码。
+
     Args:
         comment: 待处理的评论文本
 
