@@ -4,6 +4,7 @@
 
 面向中文电商评论的结构化抽取与多商品对比分析工具。所有统计由 DuckDB 参数化聚合完成以避免模型算错，每条结论按字符偏移溯源到原文，支持断点续跑。
 
+[![CI](https://github.com/ranxxxyu/review-extract-agent/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ranxxxyu/review-extract-agent/actions/workflows/ci.yml)
 [![Live Demo](https://img.shields.io/badge/🤗%20Live%20Demo-HF%20Spaces-FFD21E.svg)](https://huggingface.co/spaces/xinyuran/extract-agent-demo)
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB.svg)](https://www.python.org/)
 [![LangGraph](https://img.shields.io/badge/Orchestration-LangGraph-1C3C3C.svg)](https://github.com/langchain-ai/langgraph)
