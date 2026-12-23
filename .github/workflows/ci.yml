@@ -40,6 +40,9 @@ jobs:
       - name: Verify dependencies
         run: python -c "import duckdb, typer; from mcp.server.fastmcp import FastMCP; from langgraph.checkpoint.sqlite import SqliteSaver"
 
+      - name: Score boundary cases offline
+        run: python -m extract_agent.eval.run_boundary
+
       - name: Run unit tests
         working-directory: extract_agent
         run: python -m pytest tests/ -m "not integration" -v -ra --tb=short

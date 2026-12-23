@@ -2,7 +2,7 @@
 
 # Extract Agent: Grounded E-Commerce Review Analytics
 
-Structured extraction and multi-product comparison for Chinese e-commerce reviews. DuckDB handles all aggregations deterministically to avoid counting errors, every claim maps back to exact character offsets in the source review, and runs can pause and resume from checkpoints.
+Turn hundreds of Chinese e-commerce reviews into a product comparison table you can check cell by cell.
 
 [![CI](https://github.com/ranxxxyu/review-extract-agent/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ranxxxyu/review-extract-agent/actions/workflows/ci.yml)
 [![Live Demo](https://img.shields.io/badge/🤗%20Live%20Demo-HF%20Spaces-FFD21E.svg)](https://huggingface.co/spaces/xinyuran/extract-agent-demo)
@@ -12,24 +12,22 @@ Structured extraction and multi-product comparison for Chinese e-commerce review
 [![FastAPI](https://img.shields.io/badge/API-FastAPI%20%2B%20SSE-009688.svg)](https://fastapi.tiangolo.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-[简体中文](README.md) | English · [Live Interactive Demo (Zero-Key + BYOK)](https://huggingface.co/spaces/xinyuran/extract-agent-demo)
+[简体中文](README.md) | English · The live demo needs no API key; you can also bring your own
 
 </div>
 
-## Demo
+![Web UI demo: click a count to see the original review text](imgs/demo.gif)
 
-Click any number in the comparison table to highlight the exact supporting quote and trigger condition in the side panel using Unicode character offsets `[start, end)`:
+## Highlights
 
-![Web UI Demo](imgs/web_ui_demo.png)
+- **Traceable numbers:** click any count to highlight the review text behind it.
+- **No LLM arithmetic:** the model only extracts facts; DuckDB computes counts and shares.
+- **Repair first, then ask a human:** quotes that do not match the source go back to the model for repair. If that fails, the run pauses for review and resumes from the checkpoint.
+- **Adjustable cost:** simple reviews use a small model and complex ones a large model, saving up to 82% of strong-model cost, though missed facts then rise to 51.1%.
 
-## Two-layer architecture and workflow
+## How it works
 
-Feeding hundreds of product reviews directly into an LLM for comparison causes output truncation, miscounted totals, duplicate counting, and fabricated quotes. Wrapping single-review extraction in a ReAct agent loop solves none of that while adding unnecessary model calls, token usage, and latency.
-
-Extract Agent splits the work into two layers:
-
-- Layer 1 handles single-review extraction. `FastPathExecutor + ResultReflector` runs a deterministic DAG for extraction and incremental backfill without an agent loop.
-- Layer 2 handles multi-review comparison. Built on LangGraph, SQLite Checkpoint, and DuckDB, it connects dynamic aspect discovery, strict Unicode character-offset verification, automatic repair with human-in-the-loop (HITL) fallback, and parameterized aggregation.
+Each review goes through a fixed extraction pipeline with no agent loop. LangGraph orchestrates the multi-review comparison and can resume from checkpoints.
 
 ```mermaid
 flowchart LR
@@ -45,50 +43,65 @@ flowchart LR
 
 ## Benchmarks
 
-F1, missed-fact rate, and count accuracy below are all scored against a reference set pre-annotated by `qwen4-max`. They measure agreement with that pre-annotation, not accuracy against independent human labels. Every result comes from a single run. Costs are estimated from recorded token usage and [Alibaba Cloud Bailian list prices for the Beijing region](https://help.aliyun.com/zh/model-studio/model-pricing) (checked 2026-12-23), excluding discounts and caching.
+Tested on 320 real JD.com reviews. `qwen4-max` drafted the reference answers, and I manually checked 120 hard reviews one by one and confirmed their labels.
 
-### Architecture ablation (160 real smart-band reviews)
+**Same model, more facts found, smaller counting error** (160 smart-band reviews, all using `qwen-plus`)
 
-All three setups use `qwen-plus`. Extract Agent reaches 40.7% fact recall versus 33.6% for the single-pass pipeline, and drops 1 review for failing validation instead of 6, at about 11% higher cost. Self-repair itself accounts for about 3.9pp of the recall gap; the rest comes from comparing two independent runs.
+| Setup | Completed | Fact Recall | Count Mean Abs. Error | Cost (160 reviews) |
+| :--- | :---: | :---: | :---: | :---: |
+| Direct Long-Context | Output truncated | 0.0% | 12.08 | ¥0.018 |
+| Single-Pass Pipeline | 154/160 | 33.6% | 4.64 | ¥0.082 |
+| **Extract Agent (single model, validation + self-repair)** | **159/160** | **40.7%** | **3.42** | ¥0.091 |
 
-| Setup | Completed | Fact Recall | Count Accuracy | Per-Call P95 | Cost (160 reviews) |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| Direct Long-Context | Output truncated | 0.0% | 0.0% | 191.6s (one call for all) | ¥0.018 |
-| Single-Pass Pipeline | 154/160 | 33.6% | 16.7% | 7.22s | ¥0.082 |
-| Extract Agent (single model, validation + self-repair) | 159/160 | 40.7% | 22.2% | 6.89s | ¥0.091 |
+**Pick a routing threshold `t` for your budget:** a higher `t` costs less but misses more facts.
+
+| Category | Setup | Overall F1 | Missed Facts | Cost (160 reviews) |
+| :--- | :--- | :---: | :---: | :---: |
+| Smart Band (3C) | Full Strong (`qwen4-max`) | 95.0% | 13.6% | ¥2.951 |
+| Smart Band (3C) | Model Cascade (`t=0.3`) | 90.0% | 21.1% | ¥2.243 (-24.0%) |
+| Smart Band (3C) | Model Cascade (`t=0.7`) | 77.0% | 51.1% | ¥0.530 (-82.1%) |
+| Facial Toner | Full Strong (`qwen4-max`) | 93.6% | 11.9% | ¥3.452 |
+| Facial Toner | Model Cascade (`t=0.3`) | 93.0% | 15.1% | ¥3.057 (-11.5%) |
+| Facial Toner | Model Cascade (`t=0.7`) | 83.3% | 35.8% | ¥1.331 (-61.4%) |
+
+**Parallel tasks barely slow down:** with 10 tasks running at once, each analyzes 160 reviews in about 134 seconds for ¥0.09, for about 9 times the throughput of a single task (reviews that failed validation were excluded automatically).
+
+**Same ranking with a different annotator:** checked against 60 reviews annotated by Claude, the full strong model still reaches an overall F1 of 90.7% on smart bands and 88.7% on toner.
 
 <details>
-<summary>Dataset details and fine-grained metrics</summary>
+<summary><b>Full benchmark data and definitions</b></summary>
+
+Costs are estimated from recorded token usage and [Alibaba Cloud Bailian list prices](https://help.aliyun.com/zh/model-studio/model-pricing). Scores measure agreement with the reference answers.
+
+#### Architecture ablation (160 smart-band reviews)
 
 - The benchmark contains 160 stratified real Chinese e-commerce reviews across two competing smart bands, covering long compound sentences, mixed sentiment, conditional triggers, comparisons with older models, sarcasm, and noise. The reference set consists of 280 contract-verified facts generated by `qwen4-max` in deep-thinking mode.
-- Fact recall requires a character-span IoU of at least 0.5. Count accuracy is the share of 36 table cells (product × aspect × mention/negative/positive review counts) that exactly match the reference; mean absolute error is 12.08, 4.64, and 3.42 for the three setups in order.
+- Fact recall requires a character-span IoU of at least 0.5. Mean absolute error is computed over 36 table cells (product × aspect × mention/negative/positive review counts).
+- The share of cells that exactly match the reference is 0.0%, 16.7%, and 22.2% for the three setups in order; per-call P95 is 191.6s (one call for all), 7.22s, and 6.89s. Each setup was run once. Costs exclude discounts and caching, with prices checked on 2026-12-23.
 - Direct long-context prompting was limited to 4,096 output tokens and also had to list every fact, so it was truncated. This shows only that this configuration fails, not the ceiling of long-context approaches.
-- First-output span grounding is similar: 96.6% for the single-pass pipeline and 95.5% for Extract Agent. Validation rejects anything ungrounded, so the facts that are kept are always grounded.
-- In Extract Agent, 7 reviews failed validation at first. After 9 repair attempts, 6 passed; the remaining one needed human review and was automatically excluded by the benchmark script. Recomputing the same run without the repaired reviews gives 36.8% recall and 11.1% count accuracy, versus 40.7% and 22.2% with them.
+- First-output span grounding is 96.6% for the single-pass pipeline and 95.5% for Extract Agent. Validation rejects anything ungrounded, so the facts that are kept are always grounded.
+- In Extract Agent, 7 reviews failed validation at first. After 9 repair attempts, 6 passed; the remaining one needed human review and was automatically excluded by the benchmark script. Without the repaired reviews, the same run drops from 40.7% to 36.8% recall and from 22.2% to 11.1% count accuracy. So about 3.9pp of the recall gap over the single-pass pipeline comes from self-repair, and the rest from differences between two independent runs.
 - Extract Agent reaches 76.4% aspect detection F1 (85.6% precision), 73.6% overall `(aspect, polarity, target)` F1 (82.6% precision), and 69.1% evidence-overlap F1 (79.5% precision). At span IoU of at least 0.5, F1 is 46.1%, versus 40.7% for the single-pass pipeline.
 - The raw de-identified reviews are not committed to this repository, so these exact numbers cannot be reproduced directly. Run `python -m extract_agent.eval` to repeat the experiment on a custom dataset.
 
-</details>
+#### End-to-end latency and throughput
 
-### Cross-category model cascade (320 real JD.com reviews)
+| Cache | Concurrent tasks | Completed | Median time (range, s) | P95 (s) | Tasks/min | Est. cost/task |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| Off | 1 | 3/3 | 131.7 (118.7–138.3) | — | 0.46 | ¥0.092 |
+| Off | 5 | 15/15 | 129.5 (115.9–141.4) | — | 2.18 | ¥0.090 |
+| Off | 10 | 30/30 | 134.1 (123.4–142.3) | 141.8 | 4.23 | ¥0.090 |
+| On | 1 | 3/3 | 22.9 (11.8–24.0) | — | 3.07 | ¥0.0025 |
+| On | 5 | 15/15 | 8.7 (6.8–9.0) | — | 33.89 | ¥0.0003 |
+| On | 10 | 30/30 | 11.4 (8.3–12.1) | 12.1 | 50.85 | ¥0.0003 |
 
-The cascade sends simpler reviews to `qwen-plus` first, and hands complex reviews or outputs that fail validation to `qwen4-max`, with JSON Schema constrained output. It cuts strong-model cost substantially but misses more facts: at `t=0.7`, cost falls by 61% to 82% while the missed-fact rate rises to 36% to 51%; at `t=0.3`, quality stays closer to the strong model but cost falls by only 12% to 24%.
+- Uses `qwen-plus` with 4 concurrent extractions per task, on one machine in a single load test with 3 rounds per setting. All 8,336 model requests succeeded. P95 is omitted when fewer than 20 tasks completed.
+- "On" means analyzing the same reviews again; new reviews see no such benefit.
+- Idle workers start on the next batch instead of waiting for the slowest review in the current one. Two runs before this optimization took 179–188 seconds; three runs after it took 119–138 seconds.
+- Of the 49 tasks run without cache (including 1 warm-up), 29 triggered human review, concentrated in 3 reviews. The load script excludes those reviews automatically and continues; timings exclude human wait.
+- One cause was the model dropping line breaks when quoting, fixed after this load test. Replaying the saved outputs suggests 20 tasks would still trigger review; this has not been re-measured.
 
-| Category | Setup | Overall F1 | Missed Facts | Count Accuracy | Per-Call P95 | Cost (160 reviews) |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| Smart Band (3C) | Full Strong (`qwen4-max`) | 95.0% | 13.6% | 58.3% | 33.1s | ¥2.951 |
-| Smart Band (3C) | Model Cascade (`t=0.3`) | 90.0% | 21.1% | 38.9% | 16.1s | ¥2.243 (-24.0%) |
-| Smart Band (3C) | Model Cascade (`t=0.7`) | 77.0% | 51.1% | 25.0% | 16.5s | ¥0.530 (-82.1%) |
-| Facial Toner | Full Strong (`qwen4-max`) | 93.6% | 11.9% | 44.4% | 31.7s | ¥3.452 |
-| Facial Toner | Model Cascade (`t=0.3`) | 93.0% | 15.1% | 50.0% | 19.9s | ¥3.057 (-11.5%) |
-| Facial Toner | Model Cascade (`t=0.7`) | 83.3% | 35.8% | 27.8% | 17.7s | ¥1.331 (-61.4%) |
-
-On smart bands, the `t=0.7` cascade scores 3.4pp higher overall F1 than full `qwen-plus` (77.0% vs. 73.6%) at about 5.8 times the cost (¥0.530 vs. ¥0.091). The two runs used different output constraints, so the gap cannot be attributed to the cascade alone.
-
-<details>
-<summary>Full 8-run threshold sweep (320-review full reference set)</summary>
-
-Evaluated on 160 smart-band reviews and 160 facial-toner reviews, with reference labels pre-annotated by `qwen4-max`.
+#### Cascade threshold sweep (320 reviews)
 
 | Category | Setup | Overall F1 | Evidence F1 | First-Output Grounding | Count Accuracy | Mean Abs. Error | Missed Facts | Passed After Escalation | Per-Call P95 | Cost (160 reviews) | vs. Full Strong |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -102,16 +115,12 @@ Evaluated on 160 smart-band reviews and 160 facial-toner reviews, with reference
 | Facial Toner | Model Cascade (`t=0.7`) (Fast 120 / Strong 40) | 83.3% | 76.4% | 98.4% | 27.8% | 2.42 | 35.8% | 4/4 | 17.7s | ¥1.331 | -61.4% |
 
 - Across the 8 runs (1,280 review extractions), no review needed human review. Fast-tier validation failures were escalated 18 times and all passed validation; the same review can recur across thresholds, leaving 14 distinct reviews. Passing validation does not mean the result is semantically correct.
-- Per-call P95 is the duration of one extraction or repair call, not the wait for a whole batch. It is sensitive to API variance (for example, `t=0.5` is slower than `t=0.3`), so it should not be used to compare setups on latency.
+- Per-call P95 is the duration of one extraction or repair call, not the wait for a whole batch. It is sensitive to API variance, so it should not be used to compare setups on latency.
+- Compared with the cheaper single-model setup: on smart bands, the `t=0.7` cascade scores 3.4pp higher overall F1 than full `qwen-plus` (77.0% vs. 73.6%) at about 5.8 times the cost (¥0.530 vs. ¥0.091). The two runs used different output constraints, so the gap cannot be attributed to the cascade alone.
 
-</details>
+#### Human-verified hard subset (120 reviews)
 
-### Hard subset evaluation (120 reviews, model pre-annotated and human-reviewed)
-
-Each category contributes 60 reviews, weighted toward contrast, conditional caveats, cross-product comparisons, and long text. Human review changed none of the pre-annotated facts, so these results also measure agreement with the `qwen4-max` pre-annotation and **do not remove self-evaluation bias**.
-
-<details>
-<summary>Hard subset metrics</summary>
+Each category contributes 60 hard reviews. `qwen4-max` drafted the labels, then I manually checked every one and used them as the reference only after confirming they were all correct. The check started from the drafts; it was not independent annotation from scratch.
 
 | Category (60 hard reviews) | Setup | Overall F1 | Precision / Recall | Evidence F1 | Span-IoU F1 |
 | :--- | :--- | :---: | :---: | :---: | :---: |
@@ -124,56 +133,50 @@ Each category contributes 60 reviews, weighted toward contrast, conditional cave
 | Facial Toner | Model Cascade (`t=0.5`) | 91.7% | 90.9% / 92.5% | 86.2% | 80.9% |
 | Facial Toner | Model Cascade (`t=0.7`) | 86.4% | 90.5% / 82.7% | 80.7% | 73.5% |
 
-At `t=0.7`, the reviews sent to the strong tier first are 12/60 on smart bands and 27/60 on toners, a higher share than in the full sets (12/160 and 40/160). This may partly explain why F1 is higher on the subset than on the full set.
+At `t=0.7`, more of the hard subset goes straight to the strong tier: 12/60 on smart bands and 27/60 on toners, versus 12/160 and 40/160 in the full sets. This may partly explain why F1 is higher on the subset than on the full set.
+
+#### Cross-check with Claude annotations
+
+To avoid comparing only against `qwen4-max`'s own labels, Claude annotated 60 reviews without seeing any predictions (half random, half hard cases). Scored against those labels, the full strong model and cascade settings rank in the same order as in the original evaluation.
+
+These labels also come from a model, not from humans. On the same basis, full `qwen-plus` scores 72.7% on smart bands. With 30 reviews per category, the 95% intervals span about 11 to 25 percentage points, so they are suited to checking rough gaps, not precise comparisons.
 
 </details>
 
-## Limitations
+## Scope and limitations
 
-- The cascade trades recall for cost. On smart bands, `t=0.7` cuts cost by 82.1%, but overall F1 drops from 95.0% to 77.0% and the missed-fact rate rises from 13.6% to 51.1%. Recall-sensitive workloads should use `t=0.3` or run the strong model on everything.
-- DuckDB makes the aggregation correct and recomputable, but does not make the input facts correct. Missed or misjudged facts flow straight into the counts, and even the full strong model reaches only 44% to 58% count accuracy.
-- Contract validation proves only that a quote exists verbatim at the stated position. It cannot catch a wrong polarity, aspect, or target entity, so offline evaluation and human spot-checks are still required.
-- The reference set has not been independently annotated by humans from scratch. The 93.6% to 95.0% F1 of the full strong model is agreement between a model and its own pre-annotation, not true accuracy.
-- Single-review input is capped at 8,000 characters, so longer documents must be chunked first. Extracted `condition` values are grouped literally in SQL without unsupervised synonym merging, so unverified semantic merges do not affect counts.
+- Reference answers were drafted by a model. 120 hard reviews were manually checked one by one, but not independently annotated from scratch. Re-evaluate on your own data before production use.
+- Validation blocks fabricated quotes but cannot tell whether a polarity or aspect is right, so spot-checks are still needed.
+- When a review cannot be repaired, the task pauses for human review. A single review is capped at 8,000 characters.
 
 ## Quick start
 
-### 1. Install dependencies
-
 ```bash
-pip install -r requirements.txt
-```
-
-### 2. Start the Web UI (local or one-command Docker)
-
-```bash
-# Option A: run locally
+git clone https://github.com/ranxxxyu/review-extract-agent.git extract_agent
+pip install -r extract_agent/requirements.txt
 uvicorn extract_agent.api.app:app --host 127.0.0.1 --port 8000
-
-# Option B: one-command Docker build & run (natively compatible with Hugging Face Spaces port 7860)
-docker compose up --build
 ```
 
-Open `http://127.0.0.1:8000/ui/` in your browser (or `http://127.0.0.1:7860/` in Docker; `/` redirects to `/ui/`):
-- Run the built-in `demo` (comparison table and quote highlighting) or `demo_hitl` (human review and checkpoint resume) without an API key.
-- Upload a custom `.jsonl` file and configure any OpenAI-compatible endpoint in `.env` (Alibaba Bailian, DeepSeek, or local vLLM) to switch to live `llm` mode.
-- Visit `/docs` for OpenAPI documentation and `/metrics` for Prometheus metrics.
+Open `http://127.0.0.1:8000/ui/` to try the built-in examples without an API key. To analyze your own reviews, set any OpenAI-compatible endpoint in `.env`.
 
-### 3. CLI and evaluation commands
+The directory must be named `extract_agent`, and all commands here run from its parent. Or use Docker: run `docker compose up --build` inside that directory, then open `http://127.0.0.1:7860/`.
+
+<details>
+<summary><b>Command line and evaluation</b></summary>
 
 ```bash
 # 1) Zero-LLM contract check on reviews and extracted facts
 python -m extract_agent.comparison check \
-  --reviews examples/comparison/reviews.jsonl \
-  --facts examples/comparison/facts.json
+  --reviews extract_agent/examples/comparison/reviews.jsonl \
+  --facts extract_agent/examples/comparison/facts.json
 
 # 2) Run multi-review comparison (supports --dynamic-aspects / --max-repair-rounds / --max-workers / --cache-path)
 python -m extract_agent.comparison run \
-  --reviews examples/comparison/reviews.jsonl \
+  --reviews extract_agent/examples/comparison/reviews.jsonl \
   --question "比较商品A和B在充电、续航方面的评论数量和负面占比。" \
   --backend fixture \
-  --facts examples/comparison/facts.json \
-  --cases examples/comparison/cases.json \
+  --facts extract_agent/examples/comparison/facts.json \
+  --cases extract_agent/examples/comparison/cases.json \
   --run-id demo-q01 \
   --output extract_agent_output/demo-q01
 
@@ -189,14 +192,17 @@ python -m extract_agent.eval \
 
 # 4) Eval-driven skill optimization (stratified train/val split + holdout overfitting gate)
 python -m extract_agent.eval.skill_optimizer \
-  --skill skills/comparison_facts.skill.md \
+  --skill extract_agent/skills/comparison_facts.skill.md \
   --reviews <reviews.jsonl> \
   --gold <gold_facts.json> \
   --questions <eval_questions.json> \
   --output extract_agent_output/skill_opt
 ```
 
-### 4. MCP Server integration (Claude Desktop / Cursor / Antigravity)
+</details>
+
+<details>
+<summary><b>Connect an MCP client</b></summary>
 
 Exposes 3 MCP tools (`check_facts_contract`, `run_grounded_analysis`, `resume_hitl_review`) and 2 resources (`extract://samples`, `extract://runs/{run_id}/report`) via the standard Model Context Protocol:
 
@@ -221,33 +227,30 @@ Client `mcpServers` configuration example:
 }
 ```
 
-## Project structure
+</details>
 
-```text
-extract_agent/
-├── comparison/         # Layer 2: LangGraph workflow, span contract, SQLite WAL cache, DuckDB aggregation
-├── mcp_server/         # Standard MCP Server (FastMCP · stdio / Streamable HTTP)
-├── agent/              # Layer 1: deterministic single-review pipeline (FastPathExecutor) + reflector
-├── llm_service/        # Dual-endpoint LLM router, SkillLoader, exponential retry, truncation continuation
-├── skills/             # Markdown + YAML skill templates (discovery / planning / extraction / repair / reflection)
-├── tools/ & core/      # Text cleaning, keyword filtering, span alignment, Jieba offline fallback
-├── eval/               # Reproducible three-way ablation framework and multi-granularity metrics
-├── api/ & web/         # FastAPI v1/v2 SSE endpoints, Prometheus metrics, zero-build Web UI
-├── cli/                # Typer CLI
-└── tests/              # Unit tests (contracts / workflow / API v2 / auth / eval metrics)
-```
-
-## Tests
+<details>
+<summary><b>Run the tests</b></summary>
 
 Install everything in `requirements.txt` first; tests that need LangGraph or DuckDB are skipped when those packages are missing.
 
 ```bash
-# Core unit tests (API v2 / auth / eval metrics / SkillLoader / Layer 1)
-pytest -q
+# Core unit tests (API v2 / auth / eval metrics / SkillLoader / single-review extraction)
+pytest -q extract_agent
 
-# Layer 2 comparison engine v1 + v2 tests (dynamic aspects / self-repair / HITL / concurrent cache)
+# Comparison engine v1 + v2 tests (dynamic aspects / self-repair / HITL / concurrent cache)
 python -m unittest -v extract_agent.tests.test_comparison extract_agent.tests.test_comparison_v2
+
+# Score 60 boundary cases offline: no model calls, no API key (the sample predictions contain 8 planned mistakes, each listed)
+python -m extract_agent.eval.run_boundary
+
+# End-to-end load test: uses the built-in example by default, no model calls
+python -m extract_agent.eval.run_load --output extract_agent_output/load_demo
 ```
+
+</details>
+
+With the server running, API docs are at `/docs` and metrics at `/metrics`.
 
 ## License
 

@@ -1,0 +1,1113 @@
+{
+ "note": "手工构造的示例预测，用来验证评分流程，不是任何模型的输出。以预期答案为底，故意改错 8 条。",
+ "predictions": {
+  "negation-01": {
+   "facts": [
+    {
+     "aspect": "续航",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "续航不差",
+     "condition": "",
+     "quote": "续航不差，充一次能用十天"
+    }
+   ]
+  },
+  "negation-02": {
+   "facts": [
+    {
+     "aspect": "佩戴舒适度",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "并不硌手",
+     "condition": "",
+     "quote": "表带戴着并不硌手"
+    },
+    {
+     "aspect": "佩戴舒适度",
+     "polarity": "negative",
+     "target": "reviewed_product",
+     "opinion": "会勒",
+     "condition": "睡觉时",
+     "quote": "睡觉时会勒"
+    }
+   ]
+  },
+  "negation-03": {
+   "facts": [
+    {
+     "aspect": "屏幕外观",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "屏幕很清楚",
+     "condition": "",
+     "quote": "屏幕很清楚"
+    },
+    {
+     "aspect": "屏幕外观",
+     "polarity": "negative",
+     "target": "reviewed_product",
+     "opinion": "看不见",
+     "condition": "在太阳底下",
+     "quote": "在太阳底下看不见"
+    }
+   ]
+  },
+  "negation-04": {
+   "facts": [
+    {
+     "aspect": "连接稳定性",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "没有断过",
+     "condition": "",
+     "quote": "蓝牙没有断过"
+    },
+    {
+     "aspect": "连接稳定性",
+     "polarity": "negative",
+     "target": "reviewed_product",
+     "opinion": "消息会晚几秒",
+     "condition": "",
+     "quote": "偶尔消息会晚几秒"
+    }
+   ]
+  },
+  "negation-05": {
+   "facts": [
+    {
+     "aspect": "监测准确度",
+     "polarity": "negative",
+     "target": "reviewed_product",
+     "opinion": "会慢半拍",
+     "condition": "跑步时",
+     "quote": "跑步时会慢半拍"
+    }
+   ]
+  },
+  "negation-06": {
+   "facts": [
+    {
+     "aspect": "充电",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "没觉得充电慢",
+     "condition": "",
+     "quote": "没觉得充电慢，四十分钟就满了"
+    }
+   ]
+  },
+  "negation-07": {
+   "facts": [
+    {
+     "aspect": "续航",
+     "polarity": "negative",
+     "target": "reviewed_product",
+     "opinion": "没有宣传的那么久",
+     "condition": "",
+     "quote": "续航没有宣传的那么久，三天就要充"
+    }
+   ]
+  },
+  "negation-08": {
+   "facts": [
+    {
+     "aspect": "监测准确度",
+     "polarity": "negative",
+     "target": "reviewed_product",
+     "opinion": "步数不准",
+     "condition": "",
+     "quote": "步数不准"
+    },
+    {
+     "aspect": "监测准确度",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "没出过错",
+     "condition": "",
+     "quote": "心率倒是没出过错"
+    }
+   ]
+  },
+  "negation-09": {
+   "facts": [
+    {
+     "aspect": "佩戴舒适度",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "戴了一整天都没感觉",
+     "condition": "",
+     "quote": "以为会硌手，结果戴了一整天都没感觉"
+    }
+   ]
+  },
+  "negation-10": {
+   "facts": [
+    {
+     "aspect": "充电",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "充电接口不松",
+     "condition": "",
+     "quote": "充电接口不松"
+    },
+    {
+     "aspect": "充电",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "不发烫",
+     "condition": "",
+     "quote": "充电也不发烫"
+    }
+   ]
+  },
+  "condition-01": {
+   "facts": [
+    {
+     "aspect": "续航",
+     "polarity": "negative",
+     "target": "reviewed_product",
+     "opinion": "续航只剩两天",
+     "condition": "开了全天血氧之后",
+     "quote": "开了全天血氧之后，续航只剩两天"
+    }
+   ]
+  },
+  "condition-02": {
+   "facts": [
+    {
+     "aspect": "充电",
+     "polarity": "negative",
+     "target": "reviewed_product",
+     "opinion": "充电特别慢",
+     "condition": "冬天在室外",
+     "quote": "冬天在室外充电特别慢"
+    }
+   ]
+  },
+  "condition-03": {
+   "facts": [
+    {
+     "aspect": "续航",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "续航能到两周",
+     "condition": "关掉常亮显示",
+     "quote": "关掉常亮显示，续航能到两周"
+    }
+   ]
+  },
+  "condition-04": {
+   "facts": [
+    {
+     "aspect": "监测准确度",
+     "polarity": "negative",
+     "target": "reviewed_product",
+     "opinion": "心率会跳到一百八",
+     "condition": "手腕出汗时",
+     "quote": "手腕出汗时，心率会跳到一百八"
+    }
+   ]
+  },
+  "condition-05": {
+   "facts": [
+    {
+     "aspect": "连接稳定性",
+     "polarity": "negative",
+     "target": "reviewed_product",
+     "opinion": "蓝牙就断开",
+     "condition": "手机放在隔壁房间",
+     "quote": "手机放在隔壁房间，蓝牙就断开"
+    }
+   ]
+  },
+  "condition-06": {
+   "facts": [
+    {
+     "aspect": "屏幕外观",
+     "polarity": "negative",
+     "target": "reviewed_product",
+     "opinion": "屏幕亮得刺眼",
+     "condition": "夜里抬腕时",
+     "quote": "夜里抬腕时屏幕亮得刺眼"
+    }
+   ]
+  },
+  "condition-07": {
+   "facts": [
+    {
+     "aspect": "佩戴舒适度",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "表带不会滑",
+     "condition": "游泳时",
+     "quote": "游泳时表带不会滑"
+    },
+    {
+     "aspect": "佩戴舒适度",
+     "polarity": "negative",
+     "target": "reviewed_product",
+     "opinion": "表带压得手腕发麻",
+     "condition": "睡觉时",
+     "quote": "睡觉时表带压得手腕发麻"
+    }
+   ]
+  },
+  "condition-08": {
+   "facts": [
+    {
+     "aspect": "充电",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "会发热",
+     "condition": "连着充电宝时",
+     "quote": "连着充电宝时才会发热"
+    },
+    {
+     "aspect": "充电",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "没有这个问题",
+     "condition": "用原装充电头",
+     "quote": "连着充电宝时才会发热，用原装充电头没有这个问题"
+    }
+   ]
+  },
+  "condition-09": {
+   "facts": [
+    {
+     "aspect": "监测准确度",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "步数很准",
+     "condition": "平路走路",
+     "quote": "平路走路步数很准"
+    },
+    {
+     "aspect": "监测准确度",
+     "polarity": "negative",
+     "target": "reviewed_product",
+     "opinion": "一步都不记",
+     "condition": "推婴儿车时",
+     "quote": "推婴儿车时一步都不记"
+    }
+   ]
+  },
+  "condition-10": {
+   "facts": [
+    {
+     "aspect": "连接稳定性",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "蓝牙没再掉过线",
+     "condition": "升级到新固件以后",
+     "quote": "升级到新固件以后，蓝牙没再掉过线"
+    }
+   ]
+  },
+  "comparison-01": {
+   "facts": [
+    {
+     "aspect": "续航",
+     "polarity": "negative",
+     "target": "reviewed_product",
+     "opinion": "两天一充",
+     "condition": "",
+     "quote": "上一代两天一充"
+    },
+    {
+     "aspect": "续航",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "能用一周",
+     "condition": "",
+     "quote": "这代能用一周"
+    }
+   ]
+  },
+  "comparison-02": {
+   "facts": [
+    {
+     "aspect": "充电",
+     "polarity": "negative",
+     "target": "other_product",
+     "opinion": "充电很烫",
+     "condition": "",
+     "quote": "旧手环充电很烫"
+    },
+    {
+     "aspect": "充电",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "充电是凉的",
+     "condition": "",
+     "quote": "这款充电是凉的"
+    }
+   ]
+  },
+  "comparison-03": {
+   "facts": [
+    {
+     "aspect": "屏幕外观",
+     "polarity": "positive",
+     "target": "other_product",
+     "opinion": "屏幕更大",
+     "condition": "",
+     "quote": "朋友那款屏幕更大"
+    },
+    {
+     "aspect": "屏幕外观",
+     "polarity": "negative",
+     "target": "reviewed_product",
+     "opinion": "显得小气",
+     "condition": "",
+     "quote": "朋友那款屏幕更大，我这块显得小气"
+    }
+   ]
+  },
+  "comparison-04": {
+   "facts": [
+    {
+     "aspect": "连接稳定性",
+     "polarity": "negative",
+     "target": "other_product",
+     "opinion": "经常断连",
+     "condition": "",
+     "quote": "之前用的牌子经常断连"
+    },
+    {
+     "aspect": "连接稳定性",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "没断过",
+     "condition": "",
+     "quote": "换成这个以后没断过"
+    }
+   ]
+  },
+  "comparison-05": {
+   "facts": [
+    {
+     "aspect": "佩戴舒适度",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "表带软了很多",
+     "condition": "",
+     "quote": "和老款比，表带软了很多"
+    }
+   ]
+  },
+  "comparison-06": {
+   "facts": [
+    {
+     "aspect": "监测准确度",
+     "polarity": "positive",
+     "target": "other_product",
+     "opinion": "测睡眠更准",
+     "condition": "",
+     "quote": "同事的手环测睡眠更准"
+    },
+    {
+     "aspect": "监测准确度",
+     "polarity": "negative",
+     "target": "reviewed_product",
+     "opinion": "总把看书算成睡觉",
+     "condition": "",
+     "quote": "我这个总把看书算成睡觉"
+    }
+   ]
+  },
+  "comparison-07": {
+   "facts": [
+    {
+     "aspect": "续航",
+     "polarity": "negative",
+     "target": "reviewed_product",
+     "opinion": "续航不如我三年前买的那只",
+     "condition": "",
+     "quote": "续航不如我三年前买的那只"
+    }
+   ]
+  },
+  "comparison-08": {
+   "facts": [
+    {
+     "aspect": "连接稳定性",
+     "polarity": "negative",
+     "target": "uncertain",
+     "opinion": "老是连不上",
+     "condition": "",
+     "quote": "家里有两只不同牌子的，其中一只老是连不上，忘了是哪只"
+    }
+   ]
+  },
+  "comparison-09": {
+   "facts": [
+    {
+     "aspect": "佩戴舒适度",
+     "polarity": "negative",
+     "target": "other_product",
+     "opinion": "戴久了起疹子",
+     "condition": "",
+     "quote": "以前那只戴久了起疹子"
+    },
+    {
+     "aspect": "佩戴舒适度",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "戴了一个月皮肤没事",
+     "condition": "",
+     "quote": "这只戴了一个月皮肤没事"
+    }
+   ]
+  },
+  "comparison-10": {
+   "facts": [
+    {
+     "aspect": "屏幕外观",
+     "polarity": "negative",
+     "target": "other_product",
+     "opinion": "屏幕有划痕",
+     "condition": "",
+     "quote": "老款的屏幕有划痕"
+    },
+    {
+     "aspect": "充电",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "磁吸很牢",
+     "condition": "",
+     "quote": "充电：磁吸很牢"
+    }
+   ]
+  },
+  "sarcasm_empty-01": {
+   "facts": [
+    {
+     "aspect": "续航",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "续航真是太棒了",
+     "condition": "",
+     "quote": "续航真是太棒了"
+    }
+   ]
+  },
+  "sarcasm_empty-02": {
+   "facts": [
+    {
+     "aspect": "监测准确度",
+     "polarity": "negative",
+     "target": "reviewed_product",
+     "opinion": "摘下来放桌上还有七十二",
+     "condition": "",
+     "quote": "好准的心率，摘下来放桌上还有七十二"
+    }
+   ]
+  },
+  "sarcasm_empty-03": {
+   "facts": [
+    {
+     "aspect": "屏幕外观",
+     "polarity": "negative",
+     "target": "reviewed_product",
+     "opinion": "白天当镜子用正合适",
+     "condition": "",
+     "quote": "这屏幕亮度绝了，白天当镜子用正合适"
+    }
+   ]
+  },
+  "sarcasm_empty-04": {
+   "facts": [
+    {
+     "aspect": "连接稳定性",
+     "polarity": "negative",
+     "target": "reviewed_product",
+     "opinion": "一天只断二十次",
+     "condition": "",
+     "quote": "连接稳得很，一天只断二十次"
+    }
+   ]
+  },
+  "sarcasm_empty-05": {
+   "facts": [
+    {
+     "aspect": "充电",
+     "polarity": "negative",
+     "target": "reviewed_product",
+     "opinion": "看完一部电影才到一半",
+     "condition": "",
+     "quote": "充电速度感人，看完一部电影才到一半"
+    }
+   ]
+  },
+  "sarcasm_empty-06": {
+   "facts": []
+  },
+  "sarcasm_empty-07": {
+   "facts": []
+  },
+  "sarcasm_empty-08": {
+   "facts": []
+  },
+  "sarcasm_empty-09": {
+   "facts": []
+  },
+  "sarcasm_empty-10": {
+   "facts": [
+    {
+     "aspect": "续航",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "续航非常好",
+     "condition": "",
+     "quote": "续航非常好"
+    }
+   ]
+  },
+  "long_multi-01": {
+   "facts": [
+    {
+     "aspect": "续航",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "比我预想的好",
+     "condition": "",
+     "quote": "续航比我预想的好"
+    },
+    {
+     "aspect": "佩戴舒适度",
+     "polarity": "negative",
+     "target": "reviewed_product",
+     "opinion": "表带偏硬",
+     "condition": "",
+     "quote": "表带偏硬，前几天手腕有点磨"
+    },
+    {
+     "aspect": "屏幕外观",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "看着精致",
+     "condition": "",
+     "quote": "屏幕边框很窄，看着精致"
+    },
+    {
+     "aspect": "连接稳定性",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "没掉过线",
+     "condition": "",
+     "quote": "蓝牙一直没掉过线"
+    }
+   ]
+  },
+  "long_multi-02": {
+   "facts": [
+    {
+     "aspect": "监测准确度",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "步数和他朋友的计步器基本一致",
+     "condition": "",
+     "quote": "步数和他朋友的计步器基本一致"
+    },
+    {
+     "aspect": "监测准确度",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "没出现过离谱的数字",
+     "condition": "",
+     "quote": "心率也没出现过离谱的数字"
+    },
+    {
+     "aspect": "屏幕外观",
+     "polarity": "negative",
+     "target": "reviewed_product",
+     "opinion": "屏幕字太小",
+     "condition": "",
+     "quote": "屏幕字太小"
+    },
+    {
+     "aspect": "充电",
+     "polarity": "negative",
+     "target": "reviewed_product",
+     "opinion": "要用专用底座，出门忘带就没办法",
+     "condition": "",
+     "quote": "充电要用专用底座，出门忘带就没办法"
+    },
+    {
+     "aspect": "续航",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "让人放心",
+     "condition": "",
+     "quote": "续航倒是让人放心"
+    }
+   ]
+  },
+  "long_multi-03": {
+   "facts": [
+    {
+     "aspect": "屏幕外观",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "颜色鲜艳",
+     "condition": "",
+     "quote": "屏幕颜色鲜艳"
+    },
+    {
+     "aspect": "佩戴舒适度",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "戴着也轻",
+     "condition": "",
+     "quote": "戴着也轻"
+    },
+    {
+     "aspect": "连接稳定性",
+     "polarity": "negative",
+     "target": "reviewed_product",
+     "opinion": "就断",
+     "condition": "隔一堵墙",
+     "quote": "蓝牙隔一堵墙就断"
+    },
+    {
+     "aspect": "监测准确度",
+     "polarity": "negative",
+     "target": "reviewed_product",
+     "opinion": "每晚都多算一个小时",
+     "condition": "",
+     "quote": "睡眠时长每晚都多算一个小时"
+    },
+    {
+     "aspect": "充电",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "半小时能充到八成",
+     "condition": "",
+     "quote": "充电倒没什么可挑的，半小时能充到八成"
+    }
+   ]
+  },
+  "long_multi-04": {
+   "facts": [
+    {
+     "aspect": "连接稳定性",
+     "polarity": "negative",
+     "target": "reviewed_product",
+     "opinion": "每天断两三次",
+     "condition": "",
+     "quote": "蓝牙每天断两三次"
+    },
+    {
+     "aspect": "监测准确度",
+     "polarity": "negative",
+     "target": "reviewed_product",
+     "opinion": "突然跳到一百六",
+     "condition": "在静坐的时候",
+     "quote": "心率在静坐的时候突然跳到一百六"
+    },
+    {
+     "aspect": "屏幕外观",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "颜色耐看",
+     "condition": "",
+     "quote": "屏幕和表带我是满意的，颜色耐看"
+    },
+    {
+     "aspect": "佩戴舒适度",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "戴着不闷",
+     "condition": "",
+     "quote": "屏幕和表带我是满意的，颜色耐看，戴着不闷"
+    }
+   ]
+  },
+  "long_multi-05": {
+   "facts": [
+    {
+     "aspect": "续航",
+     "polarity": "negative",
+     "target": "other_product",
+     "opinion": "续航只有三天",
+     "condition": "",
+     "quote": "之前戴的是另一个牌子，续航只有三天"
+    },
+    {
+     "aspect": "充电",
+     "polarity": "negative",
+     "target": "other_product",
+     "opinion": "充电口还容易进水",
+     "condition": "",
+     "quote": "之前戴的是另一个牌子，续航只有三天，充电口还容易进水"
+    },
+    {
+     "aspect": "续航",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "续航能到十天",
+     "condition": "",
+     "quote": "换成这款以后，续航能到十天"
+    },
+    {
+     "aspect": "充电",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "磁吸充电也方便",
+     "condition": "",
+     "quote": "磁吸充电也方便"
+    },
+    {
+     "aspect": "佩戴舒适度",
+     "polarity": "negative",
+     "target": "reviewed_product",
+     "opinion": "表带扣不太好扣",
+     "condition": "",
+     "quote": "表带扣不太好扣，单手戴要折腾半天"
+    },
+    {
+     "aspect": "屏幕外观",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "亮度更高",
+     "condition": "",
+     "quote": "屏幕和上一个差不多大，亮度更高"
+    }
+   ]
+  },
+  "long_multi-06": {
+   "facts": [
+    {
+     "aspect": "佩戴舒适度",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "手腕没有印子",
+     "condition": "连着戴十二个小时",
+     "quote": "连着戴十二个小时，手腕没有印子"
+    },
+    {
+     "aspect": "屏幕外观",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "能自动变暗",
+     "condition": "夜里",
+     "quote": "屏幕夜里能自动变暗"
+    },
+    {
+     "aspect": "监测准确度",
+     "polarity": "negative",
+     "target": "reviewed_product",
+     "opinion": "经常低三四个点",
+     "condition": "",
+     "quote": "血氧跟科里的指夹式比，经常低三四个点"
+    },
+    {
+     "aspect": "连接稳定性",
+     "polarity": "negative",
+     "target": "reviewed_product",
+     "opinion": "收不到消息",
+     "condition": "手机放更衣室的时候",
+     "quote": "手机放更衣室的时候收不到消息"
+    },
+    {
+     "aspect": "续航",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "够用",
+     "condition": "",
+     "quote": "电量一周掉到两成，够用"
+    }
+   ]
+  },
+  "long_multi-07": {
+   "facts": [
+    {
+     "aspect": "屏幕外观",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "图案很多",
+     "condition": "",
+     "quote": "屏幕图案很多"
+    },
+    {
+     "aspect": "充电",
+     "polarity": "negative",
+     "target": "reviewed_product",
+     "opinion": "一直提示接触不良",
+     "condition": "游泳课戴着下水，上来以后",
+     "quote": "游泳课戴着下水，上来以后充电一直提示接触不良"
+    },
+    {
+     "aspect": "佩戴舒适度",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "戴着写字不碍事",
+     "condition": "",
+     "quote": "表带是软的，他戴着写字不碍事"
+    },
+    {
+     "aspect": "续航",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "待机时间挺长",
+     "condition": "",
+     "quote": "待机时间挺长，住校五天不用带充电器"
+    },
+    {
+     "aspect": "监测准确度",
+     "polarity": "negative",
+     "target": "reviewed_product",
+     "opinion": "少了十几个",
+     "condition": "",
+     "quote": "跳绳计数少了十几个"
+    }
+   ]
+  },
+  "long_multi-08": {
+   "facts": [
+    {
+     "aspect": "续航",
+     "polarity": "negative",
+     "target": "reviewed_product",
+     "opinion": "电量掉一半",
+     "condition": "开着定位骑完",
+     "quote": "开着定位骑完，电量掉一半"
+    },
+    {
+     "aspect": "监测准确度",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "速度和码表对得上",
+     "condition": "",
+     "quote": "速度和码表对得上"
+    },
+    {
+     "aspect": "佩戴舒适度",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "表带也没松过",
+     "condition": "路上颠得厉害",
+     "quote": "路上颠得厉害，表带也没松过"
+    },
+    {
+     "aspect": "连接稳定性",
+     "polarity": "negative",
+     "target": "reviewed_product",
+     "opinion": "提示会慢一个路口",
+     "condition": "连手机导航时",
+     "quote": "连手机导航时提示会慢一个路口"
+    },
+    {
+     "aspect": "屏幕外观",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "看得清",
+     "condition": "在逆光时",
+     "quote": "屏幕在逆光时也看得清"
+    }
+   ]
+  },
+  "long_multi-09": {
+   "facts": [
+    {
+     "aspect": "佩戴舒适度",
+     "polarity": "negative",
+     "target": "reviewed_product",
+     "opinion": "最小一格还是晃",
+     "condition": "",
+     "quote": "我手腕细，最小一格还是晃"
+    },
+    {
+     "aspect": "监测准确度",
+     "polarity": "negative",
+     "target": "reviewed_product",
+     "opinion": "经常测不出来",
+     "condition": "",
+     "quote": "心率经常测不出来"
+    },
+    {
+     "aspect": "连接稳定性",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "配对一次就成功",
+     "condition": "",
+     "quote": "蓝牙和屏幕没毛病，配对一次就成功"
+    },
+    {
+     "aspect": "屏幕外观",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "颜色也正",
+     "condition": "",
+     "quote": "蓝牙和屏幕没毛病，配对一次就成功，颜色也正"
+    }
+   ]
+  },
+  "long_multi-10": {
+   "facts": [
+    {
+     "aspect": "屏幕外观",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "屏幕挺亮",
+     "condition": "",
+     "quote": "只能说屏幕挺亮"
+    }
+   ]
+  },
+  "repeat_unicode-01": {
+   "facts": [
+    {
+     "aspect": "佩戴舒适度",
+     "polarity": "negative",
+     "target": "reviewed_product",
+     "opinion": "表带硌手",
+     "condition": "",
+     "quote": "表带硌手"
+    }
+   ]
+  },
+  "repeat_unicode-02": {
+   "facts": [
+    {
+     "aspect": "续航",
+     "polarity": "negative",
+     "target": "reviewed_product",
+     "opinion": "续航很差",
+     "condition": "",
+     "quote": "续航很差，真的"
+    }
+   ]
+  },
+  "repeat_unicode-03": {
+   "facts": [
+    {
+     "aspect": "监测准确度",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "计数都挺准",
+     "condition": "跑步跳绳",
+     "quote": "跑步跳绳计数都挺准"
+    }
+   ]
+  },
+  "repeat_unicode-04": {
+   "facts": [
+    {
+     "aspect": "屏幕外观",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "屏幕很亮",
+     "condition": "",
+     "quote": "屏幕很亮"
+    }
+   ]
+  },
+  "repeat_unicode-05": {
+   "facts": [
+    {
+     "aspect": "连接稳定性",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "蓝牙很稳",
+     "condition": "",
+     "quote": "蓝牙很稳"
+    }
+   ]
+  },
+  "repeat_unicode-06": {
+   "facts": [
+    {
+     "aspect": "续航",
+     "polarity": "negative",
+     "target": "reviewed_product",
+     "opinion": "电量掉得快",
+     "condition": "",
+     "quote": "电量掉得快"
+    },
+    {
+     "aspect": "佩戴舒适度",
+     "polarity": "negative",
+     "target": "reviewed_product",
+     "opinion": "表带也磨手",
+     "condition": "",
+     "quote": "表带也磨手"
+    }
+   ]
+  },
+  "repeat_unicode-07": {
+   "facts": [
+    {
+     "aspect": "续航",
+     "polarity": "neutral",
+     "target": "reviewed_product",
+     "opinion": "续航７天",
+     "condition": "",
+     "quote": "续航７天"
+    },
+    {
+     "aspect": "充电",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "充電很快",
+     "condition": "",
+     "quote": "充電很快"
+    }
+   ]
+  },
+  "repeat_unicode-08": {
+   "facts": [
+    {
+     "aspect": "监测准确度",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "心率 准",
+     "condition": "",
+     "quote": "心率 准"
+    },
+    {
+     "aspect": "监测准确度",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "步数　也准",
+     "condition": "",
+     "quote": "步数　也准"
+    }
+   ]
+  },
+  "repeat_unicode-09": {
+   "facts": [
+    {
+     "aspect": "屏幕外观",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "好看",
+     "condition": "",
+     "quote": "屏幕好看"
+    },
+    {
+     "aspect": "连接稳定性",
+     "polarity": "negative",
+     "target": "reviewed_product",
+     "opinion": "老断",
+     "condition": "",
+     "quote": "蓝牙老断"
+    }
+   ]
+  },
+  "repeat_unicode-10": {
+   "facts": [
+    {
+     "aspect": "佩戴舒适度",
+     "polarity": "positive",
+     "target": "reviewed_product",
+     "opinion": "戴着舒服",
+     "condition": "",
+     "quote": "表带很软，戴着舒服"
+    }
+   ]
+  }
+ }
+}

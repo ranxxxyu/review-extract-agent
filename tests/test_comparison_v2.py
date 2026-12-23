@@ -319,6 +319,91 @@ class WorkflowV2Tests(unittest.TestCase):
         self.assertEqual(second["stats"]["cache_hits"], 14)
         self.assertEqual(second["stats"]["cache_misses"], 0)
 
+    def _scripted_backend(self, before_extract):
+        """Fixture backend that records extraction order and runs a hook(index) before each extraction."""
+        rows, facts, cases = _v1_fixtures()
+        backend = FixtureBackend(facts, cases)
+        serial = self.run_comparison(rows, cases[0]["question"], backend, self.checkpoint, "serial")
+        order = {review_key(row): index for index, row in enumerate(serial["selected"])}
+        calls, lock, orig = [], threading.Lock(), backend.extract
+
+        def extract(row, aspects=None):
+            index = order[review_key(row)]
+            with lock:
+                calls.append(index)
+            before_extract(index)
+            return orig(row, aspects=aspects)
+
+        backend.extract = extract
+
+        def run(run_id, **kwargs):
+            return self.run_comparison(rows, cases[0]["question"], backend, self.checkpoint, run_id, **kwargs)
+
+        return serial, calls, run
+
+    def test_slow_review_does_not_hold_back_the_next_batch(self):
+        next_batch_started = threading.Event()
+        active, peak, lock = 0, 0, threading.Lock()
+
+        def hook(index):
+            nonlocal active, peak
+            with lock:
+                active += 1
+                peak = max(peak, active)
+            if index == 0 and not next_batch_started.wait(5):
+                raise RuntimeError("next batch waited for the slow review")
+            if index >= 4:
+                next_batch_started.set()
+            with lock:
+                active -= 1
+
+        serial, calls, run = self._scripted_backend(hook)
+        output = run("pipelined", max_workers=2, batch_size=4)
+        self.assertEqual(output["status"], "completed")
+        self.assertLessEqual(peak, 2)
+        self.assertEqual(sorted(calls), list(range(14)))
+        # Output order stays deterministic regardless of completion order
+        self.assertEqual(output["extractions"], serial["extractions"])
+        self.assertEqual(list(output["extractions"]), list(serial["extractions"]))
+        self.assertEqual(output["analysis"]["groups"], serial["analysis"]["groups"])
+
+    def test_lookahead_is_limited_to_one_extra_batch(self):
+        eighth_done, overrun = threading.Event(), threading.Event()
+
+        def hook(index):
+            if index == 7:
+                eighth_done.set()
+            if index >= 8 and not released.is_set():
+                overrun.set()
+            if index == 0:
+                eighth_done.wait(5)
+                overrun.wait(0.3)
+                released.set()
+
+        released = threading.Event()
+        _, _, run = self._scripted_backend(hook)
+        self.assertEqual(run("bounded", max_workers=2, batch_size=4)["status"], "completed")
+        self.assertTrue(eighth_done.is_set())
+        self.assertFalse(overrun.is_set())
+
+    def test_failure_stops_queued_calls_and_resume_keeps_saved_batches(self):
+        broken = threading.Event()
+        broken.set()
+
+        def hook(index):
+            if index == 5 and broken.is_set():
+                raise RuntimeError("network down")
+
+        serial, calls, run = self._scripted_backend(hook)
+        with self.assertRaisesRegex(RuntimeError, "network down"):
+            run("crash", max_workers=2, batch_size=4)
+        self.assertLess(max(calls), 12)
+        broken.clear()
+        calls.clear()
+        output = run("crash", max_workers=2, batch_size=4)
+        self.assertEqual(sorted(calls), list(range(4, 14)))
+        self.assertEqual(output["extractions"], serial["extractions"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,110 @@
+[
+  {
+    "product_id": "band-a",
+    "aspect": "充电",
+    "fact_count": 5,
+    "mention_reviews": 5,
+    "positive_reviews": 3,
+    "negative_reviews": 2,
+    "neutral_reviews": 0
+  },
+  {
+    "product_id": "band-a",
+    "aspect": "续航",
+    "fact_count": 11,
+    "mention_reviews": 11,
+    "positive_reviews": 6,
+    "negative_reviews": 4,
+    "neutral_reviews": 1
+  },
+  {
+    "product_id": "band-a",
+    "aspect": "佩戴舒适度",
+    "fact_count": 11,
+    "mention_reviews": 10,
+    "positive_reviews": 6,
+    "negative_reviews": 5,
+    "neutral_reviews": 0
+  },
+  {
+    "product_id": "band-a",
+    "aspect": "监测准确度",
+    "fact_count": 8,
+    "mention_reviews": 6,
+    "positive_reviews": 3,
+    "negative_reviews": 5,
+    "neutral_reviews": 0
+  },
+  {
+    "product_id": "band-a",
+    "aspect": "连接稳定性",
+    "fact_count": 6,
+    "mention_reviews": 6,
+    "positive_reviews": 3,
+    "negative_reviews": 3,
+    "neutral_reviews": 0
+  },
+  {
+    "product_id": "band-a",
+    "aspect": "屏幕外观",
+    "fact_count": 10,
+    "mention_reviews": 9,
+    "positive_reviews": 7,
+    "negative_reviews": 3,
+    "neutral_reviews": 0
+  },
+  {
+    "product_id": "band-b",
+    "aspect": "充电",
+    "fact_count": 10,
+    "mention_reviews": 8,
+    "positive_reviews": 6,
+    "negative_reviews": 3,
+    "neutral_reviews": 0
+  },
+  {
+    "product_id": "band-b",
+    "aspect": "续航",
+    "fact_count": 6,
+    "mention_reviews": 6,
+    "positive_reviews": 2,
+    "negative_reviews": 3,
+    "neutral_reviews": 1
+  },
+  {
+    "product_id": "band-b",
+    "aspect": "佩戴舒适度",
+    "fact_count": 7,
+    "mention_reviews": 6,
+    "positive_reviews": 5,
+    "negative_reviews": 2,
+    "neutral_reviews": 0
+  },
+  {
+    "product_id": "band-b",
+    "aspect": "监测准确度",
+    "fact_count": 12,
+    "mention_reviews": 9,
+    "positive_reviews": 4,
+    "negative_reviews": 6,
+    "neutral_reviews": 0
+  },
+  {
+    "product_id": "band-b",
+    "aspect": "连接稳定性",
+    "fact_count": 8,
+    "mention_reviews": 7,
+    "positive_reviews": 3,
+    "negative_reviews": 5,
+    "neutral_reviews": 0
+  },
+  {
+    "product_id": "band-b",
+    "aspect": "屏幕外观",
+    "fact_count": 7,
+    "mention_reviews": 7,
+    "positive_reviews": 5,
+    "negative_reviews": 2,
+    "neutral_reviews": 0
+  }
+]

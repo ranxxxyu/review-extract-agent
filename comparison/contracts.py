@@ -133,39 +133,91 @@ def validate_plan(
     return {**plan, "aspects": aspects}
 
 
+def _restore_line_breaks(source: str, fragment: str, *, unique: bool = False) -> str:
+    """Return the slice of `source` that equals `fragment` apart from line breaks; otherwise `fragment` unchanged."""
+    needle = fragment.replace("\r", "").replace("\n", "")
+    if fragment in source or not needle.strip():
+        return fragment
+    kept = [index for index, char in enumerate(source) if char not in "\r\n"]
+    folded = "".join(source[index] for index in kept)
+    start = folded.find(needle)
+    if start < 0 or (unique and folded.find(needle, start + 1) >= 0):
+        return fragment
+    return source[kept[start]:kept[start + len(needle) - 1] + 1]
+
+
+def _with_source_line_breaks(text: str, item):
+    """Models often drop line breaks when quoting. Tolerate only that, and keep the original text as evidence."""
+    if not isinstance(item, dict) or any(not isinstance(item.get(k), str) for k in ("quote", "opinion", "condition")):
+        return item
+    quote = _restore_line_breaks(text, item["quote"], unique=True)
+    return {**item, "quote": quote, **{k: _restore_line_breaks(quote, item[k]) for k in ("opinion", "condition")}}
+
+
+def _fact_errors(text: str, item, allowed_set: Optional[set]) -> list[tuple[str, str]]:
+    """Return every contract violation of one fact as (field, message) pairs."""
+    fields = {"aspect", "polarity", "target", "opinion", "condition", "quote"}
+    if not isinstance(item, dict) or set(item) != fields or any(not isinstance(v, str) for v in item.values()):
+        return [("", "事实字段、类型或数量不符合事实合约")]
+    errors = []
+    aspect = item["aspect"].strip()
+    if not aspect or len(aspect) > 20:
+        errors.append(("aspect", "事实 aspect 必须为 1..20 字符的非空字符串"))
+    elif allowed_set is not None and aspect not in allowed_set:
+        errors.append(("aspect", f"事实包含未在计划中的方面: {aspect}"))
+    for field, allowed in (("polarity", POLARITIES), ("target", TARGETS)):
+        if item[field] not in allowed:
+            errors.append((field, "事实包含未知情感或评价对象"))
+    quote = item["quote"]
+    start = text.find(quote)
+    if not quote.strip() or start < 0:
+        errors.append(("quote", "引用不是原文连续片段"))
+    elif text.find(quote, start + 1) >= 0:
+        errors.append(("quote", "引用位置不唯一，请提供包含更多上下文的原文"))
+    if not item["opinion"].strip() or item["opinion"] not in quote:
+        errors.append(("opinion", "观点必须是引用内的原文片段"))
+    if item["condition"] and (not item["condition"].strip() or item["condition"] not in quote):
+        errors.append(("condition", "条件必须是引用内的原文片段，未说明时留空"))
+    return errors
+
+
+def _format_fact_errors(items: list, errors: list[tuple[int, str, str]]) -> str:
+    """Name the fact and field of each violation so one repair round can address all of them."""
+    lines = []
+    for index, field, message in errors:
+        aspect = items[index]["aspect"].strip()[:20] if field else ""
+        label = f"第 {index + 1} 条事实" + (f"（{aspect}）" if aspect else "")
+        lines.append(f"{label}{field}：{message}")
+    if len(lines) == 1:
+        return lines[0]
+    return f"共 {len(lines)} 处错误，请全部修复：\n" + "；\n".join(lines)
+
+
 def validate_facts(
     row: dict,
     payload: dict,
     allowed_aspects: Optional[Iterable[str]] = ASPECTS,
 ) -> list[dict]:
+    """Ground every fact in the review text; raise one ValueError listing all violations."""
     if not isinstance(payload, dict) or set(payload) != {"facts"}:
         raise ValueError("抽取输出必须且只能包含 facts")
-    if not isinstance(payload["facts"], list) or len(payload["facts"]) > 32:
+    items = payload["facts"]
+    if not isinstance(items, list) or len(items) > 32:
         raise ValueError("每条评论最多 32 条事实")
+    items = [_with_source_line_breaks(row["text"], item) for item in items]
     allowed_set = set(allowed_aspects) if allowed_aspects is not None else None
+    errors = [
+        (index, field, message)
+        for index, item in enumerate(items)
+        for field, message in _fact_errors(row["text"], item, allowed_set)
+    ]
+    if errors:
+        raise ValueError(_format_fact_errors(items, errors))
     facts, seen = [], set()
-    fields = {"aspect", "polarity", "target", "opinion", "condition", "quote"}
-    for item in payload["facts"]:
-        if not isinstance(item, dict) or set(item) != fields or any(not isinstance(v, str) for v in item.values()):
-            raise ValueError("事实字段、类型或数量不符合事实合约")
-        aspect = item["aspect"].strip()
-        if not aspect or len(aspect) > 20:
-            raise ValueError("事实 aspect 必须为 1..20 字符的非空字符串")
-        if allowed_set is not None and aspect not in allowed_set:
-            raise ValueError(f"事实包含未在计划中的方面: {aspect}")
-        if item["polarity"] not in POLARITIES or item["target"] not in TARGETS:
-            raise ValueError("事实包含未知情感或评价对象")
+    for item in items:
         quote = item["quote"]
         start = row["text"].find(quote)
-        if not quote.strip() or start < 0:
-            raise ValueError("引用不是原文连续片段")
-        if row["text"].find(quote, start + 1) >= 0:
-            raise ValueError("引用位置不唯一，请提供包含更多上下文的原文")
-        if not item["opinion"].strip() or item["opinion"] not in quote:
-            raise ValueError("观点必须是引用内的原文片段")
-        if item["condition"] and (not item["condition"].strip() or item["condition"] not in quote):
-            raise ValueError("条件必须是引用内的原文片段，未说明时留空")
-        normalized_item = {**item, "aspect": aspect}
+        normalized_item = {**item, "aspect": item["aspect"].strip()}
         fact_id = fingerprint({"review": review_key(row), **normalized_item})
         if fact_id in seen:
             continue

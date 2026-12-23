@@ -70,6 +70,34 @@ class ContractTests(unittest.TestCase):
             with self.subTest(field=field), self.assertRaises(ValueError):
                 validate_facts(self.rows[0], payload)
 
+    def test_all_contract_errors_reported_with_fact_and_field(self):
+        row = self.rows[0]
+        good = self.facts[review_key(row)]["facts"][0]
+        payload = {"facts": [
+            {**good, "aspect": "外观", "polarity": "mixed", "target": "nobody"},
+            good,
+            {**good, "opinion": "编造观点", "condition": "编造条件"},
+            {"aspect": "充电"},
+        ]}
+        with self.assertRaises(ValueError) as caught:
+            validate_facts(row, payload)
+        lines = str(caught.exception).replace("；", "").splitlines()
+        self.assertEqual(lines[0], "共 6 处错误，请全部修复：")
+        self.assertEqual([line.split("：")[0] for line in lines[1:]], [
+            "第 1 条事实（外观）aspect", "第 1 条事实（外观）polarity", "第 1 条事实（外观）target",
+            f"第 3 条事实（{good['aspect']}）opinion", f"第 3 条事实（{good['aspect']}）condition",
+            "第 4 条事实",
+        ])
+
+    def test_single_contract_error_has_no_summary_line(self):
+        row = self.rows[0]
+        good = self.facts[review_key(row)]["facts"][0]
+        with self.assertRaises(ValueError) as caught:
+            validate_facts(row, {"facts": [good, {**good, "condition": "编造条件"}]})
+        self.assertEqual(
+            str(caught.exception), f"第 2 条事实（{good['aspect']}）condition：条件必须是引用内的原文片段，未说明时留空"
+        )
+
     def test_duplicate_fact_deduplicated_and_other_target_retained(self):
         row = self.rows[0]
         payload = deepcopy(self.facts[review_key(row)])

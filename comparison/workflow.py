@@ -1,7 +1,7 @@
 """Checkpoint each review batch; self-repair or pause on invalid evidence rather than fabricate a report."""
 from __future__ import annotations
 
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
 import inspect
 import json
 from pathlib import Path
@@ -92,12 +92,18 @@ def build_graph(
     fact_cache: Optional[FactCache] = None,
     router: Optional[ReviewComplexityRouter] = None,
     on_event: Optional[Callable[[dict], None]] = None,
+    pool: Optional[ThreadPoolExecutor] = None,
 ):
+    """Build the workflow. The caller owns `pool` (required when max_workers > 1) and must shut it down."""
     from langgraph.graph import END, START, StateGraph
     from langgraph.types import interrupt
 
     effective_workers = max(1, int(max_workers))
     effective_batch = batch_size if batch_size is not None else (1 if effective_workers == 1 else max(4, effective_workers * 2))
+    if effective_workers > 1 and pool is None:
+        raise ValueError("max_workers > 1 时必须传入 pool")
+    # Extractions already submitted, keyed by position in `selected`
+    in_flight: dict[int, Future] = {}
 
     def emit(event: dict) -> None:
         if on_event is not None:
@@ -275,12 +281,15 @@ def build_graph(
         plan_aspects = state["plan"]["aspects"]
         backend_identity = state["backend_identity"]
 
-        if len(chunk) <= 1 or effective_workers == 1:
+        if effective_workers == 1:
             batch_results = [_extract_single(row, plan_aspects, backend_identity) for row in chunk]
         else:
-            with ThreadPoolExecutor(max_workers=min(effective_workers, len(chunk))) as pool:
-                futures = [pool.submit(_extract_single, row, plan_aspects, backend_identity) for row in chunk]
-                batch_results = [future.result() for future in futures]
+            # Checkpoints still advance batch by batch, but one extra batch is queued so that
+            # idle workers move on instead of waiting for the slowest review of this batch.
+            for index in range(cursor, min(cursor + 2 * effective_batch, len(selected))):
+                if index not in in_flight:
+                    in_flight[index] = pool.submit(_extract_single, selected[index], plan_aspects, backend_identity)
+            batch_results = [in_flight.pop(index).result() for index in range(cursor, cursor + len(chunk))]
 
         extractions = dict(state["extractions"])
         new_traces: list[dict] = []
@@ -452,6 +461,7 @@ def run_comparison(
     config = {"configurable": {"thread_id": run_id}, "recursion_limit": len(rows) + 30}
 
     fact_cache = FactCache(cache_path) if cache_path is not None else None
+    pool = ThreadPoolExecutor(max_workers=int(max_workers)) if int(max_workers) > 1 else None
     try:
         with SqliteSaver.from_conn_string(str(checkpoint_path)) as saver:
             # Only primitive JSON-like state is needed; never enable pickle fallback.
@@ -465,6 +475,7 @@ def run_comparison(
                 fact_cache=fact_cache,
                 router=router,
                 on_event=on_event,
+                pool=pool,
             )
             existing = graph.get_state(config)
             if existing.values and existing.values.get("input_hash") != request_hash:
@@ -511,5 +522,8 @@ def run_comparison(
             output["stats"] = _compute_run_stats(output)
             return output
     finally:
+        if pool is not None:
+            # On failure, drop queued calls and let running ones finish before the cache closes
+            pool.shutdown(wait=True, cancel_futures=True)
         if fact_cache is not None:
             fact_cache.close()
