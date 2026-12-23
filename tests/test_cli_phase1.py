@@ -80,7 +80,9 @@ class TestAnalyzeCommand:
 
         result = runner.invoke(app, ["analyze", "评论", "--mode", "fast"])
         assert result.exit_code == 0
-        mock_agent.run.assert_called_once_with("评论", use_fast_path=True)
+        mock_agent.run.assert_called_once_with(
+            "评论", use_fast_path=True, reviewer_id=None, product_id=None, product_name=""
+        )
 
     @patch("extract_agent.cli.session.ReviewAnalysisAgent")
     def test_analyze_agent_mode(self, mock_agent_cls):
@@ -91,7 +93,9 @@ class TestAnalyzeCommand:
 
         result = runner.invoke(app, ["analyze", "评论", "--mode", "agent"])
         assert result.exit_code == 0
-        mock_agent.run.assert_called_once_with("评论", use_fast_path=False)
+        mock_agent.run.assert_called_once_with(
+            "评论", use_fast_path=False, reviewer_id=None, product_id=None, product_name=""
+        )
 
     @patch("extract_agent.cli.session.ReviewAnalysisAgent")
     def test_analyze_no_reflect(self, mock_agent_cls):

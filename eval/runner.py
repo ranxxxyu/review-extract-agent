@@ -18,6 +18,15 @@ from .metrics import (
 )
 
 
+def _grounding_cells(result: Dict[str, Any]) -> str:
+    """Render first-output and post-validation grounding; "-" when there are no facts to score."""
+    first = result["grounding"]
+    validated = result.get("grounding_validated", first)
+    return " | ".join(
+        f"{g['grounding_rate']:.1%}" if g.get("total_facts", 1) else "-" for g in (first, validated)
+    )
+
+
 def load_subset_keys(subset_path: Path) -> Set[str]:
     """Load review_key set from a JSON dict (e.g. human_gold_facts.json), JSON list, or line-delimited text file."""
     text = subset_path.read_text(encoding="utf-8-sig").strip()
@@ -65,6 +74,7 @@ def evaluate_subset_predictions(
     overlap_m = compute_evidence_overlap_metrics(sub_gold, sub_pred)
     review_m = compute_review_level_metrics(sub_gold, sub_pred)
     ground_m = compute_grounding_rate(sub_rows, sub_raw)
+    ground_valid_m = compute_grounding_rate(sub_rows, sub_pred)
     return {
         "mode": run_output["mode"],
         "subset_review_count": len(sub_rows),
@@ -72,6 +82,7 @@ def evaluate_subset_predictions(
         "evidence_overlap_metrics": {k: v for k, v in overlap_m.items() if k != "error_cases"},
         "review_level_metrics": review_m,
         "grounding": ground_m,
+        "grounding_validated": ground_valid_m,
     }
 
 
@@ -86,17 +97,16 @@ def render_subset_markdown(
         "",
         f"- 来源评测集：`{dataset_name}`（仅统计 `{label}` 命中的 {subset_count} 条样本）",
         "",
-        "| 方案 | Review-Level F1 | Evidence F1 | Span-IoU F1 | 漏抽率 | 原文定位率 |",
-        "| :--- | :---: | :---: | :---: | :---: | :---: |",
+        "| 方案 | Review-Level F1 | Evidence F1 | Span-IoU F1 | 漏抽率 | 首次输出定位率 | 校验后定位率 |",
+        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: |",
     ]
     for r in subset_results:
         fm = r["fact_metrics"]
         om = r.get("evidence_overlap_metrics", fm)
         rm = r.get("review_level_metrics", fm)
-        gm = r["grounding"]
         lines.append(
             f"| `{r['mode']}` | {rm['f1']:.1%} | {om['f1']:.1%} | {fm['f1']:.1%} | "
-            f"{fm['missed_fact_rate']:.1%} | {gm['grounding_rate']:.1%} |"
+            f"{fm['missed_fact_rate']:.1%} | {_grounding_cells(r)} |"
         )
     lines.append("")
     return "\n".join(lines)
@@ -114,6 +124,7 @@ def evaluate_predictions(
     review_m = compute_review_level_metrics(gold_facts_by_key, pred_by_key)
     ground_source = run_output.get("raw_pred_by_key", pred_by_key)
     ground_m = compute_grounding_rate(rows, ground_source)
+    ground_valid_m = compute_grounding_rate(rows, pred_by_key)
     num_m = compute_numerical_accuracy(gold_groups, run_output.get("groups", []))
     perf_m = summarize_cost_and_latency(
         run_output.get("latencies_ms", []),
@@ -127,6 +138,7 @@ def evaluate_predictions(
         "evidence_overlap_metrics": {k: v for k, v in overlap_m.items() if k != "error_cases"},
         "review_level_metrics": review_m,
         "grounding": ground_m,
+        "grounding_validated": ground_valid_m,
         "numerical": {k: v for k, v in num_m.items() if k != "mismatches"},
         "performance": perf_m,
         "engine_stats": run_output.get("stats", {}),
@@ -141,19 +153,18 @@ def render_ablation_markdown(results: List[Dict[str, Any]], dataset_name: str, r
         "",
         f"- 评测集：`{dataset_name}`（{review_count} 条真实评论）",
         "",
-        "| 方案 | Review-Level F1 | Evidence F1 | Span-IoU F1 | 漏抽率 | 原文定位率 | 数字零幻觉率 | P95 延迟 (ms) | 总 Token | 估算成本 (元) |",
-        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+        "| 方案 | Review-Level F1 | Evidence F1 | Span-IoU F1 | 漏抽率 | 首次输出定位率 | 校验后定位率 | 统计准确率 | 单次调用 P95 (ms) | 总 Token | 估算成本 (元) |",
+        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
     ]
     for r in results:
         fm = r["fact_metrics"]
         om = r.get("evidence_overlap_metrics", fm)
         rm = r.get("review_level_metrics", fm)
-        gm = r["grounding"]
         nm = r["numerical"]
         pm = r["performance"]
         lines.append(
             f"| `{r['mode']}` | {rm['f1']:.1%} | {om['f1']:.1%} | {fm['f1']:.1%} | "
-            f"{fm['missed_fact_rate']:.1%} | {gm['grounding_rate']:.1%} | {nm['numerical_accuracy']:.1%} | "
+            f"{fm['missed_fact_rate']:.1%} | {_grounding_cells(r)} | {nm['numerical_accuracy']:.1%} | "
             f"{pm['p95_ms']:.1f} | {pm['total_tokens']} | {pm['estimated_cost_cny']:.4f} |"
         )
     lines.append("")

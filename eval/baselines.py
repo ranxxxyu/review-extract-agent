@@ -40,6 +40,23 @@ def _extract_usage_by_model(trace_or_resp: Any) -> Dict[str, Dict[str, int]]:
     return agg
 
 
+def _first_output_facts(trace: List[dict]) -> Dict[str, List[dict]]:
+    """Facts from each review's first extraction, before validation or repair. Cache hits have none and are omitted."""
+    first: Dict[str, List[dict]] = {}
+    for item in trace:
+        if item.get("operation") != "extract" or item.get("cache_hit") or "content" not in item:
+            continue
+        raw = item["content"] or ""
+        try:
+            payload = json.loads(raw)
+        except json.JSONDecodeError:
+            extracted = extract_json_from_response(raw)
+            payload = json.loads(extracted) if extracted else {}
+        facts = payload.get("facts") if isinstance(payload, dict) else None
+        first[item["review_key"]] = [f for f in facts if isinstance(f, dict)] if isinstance(facts, list) else []
+    return first
+
+
 def run_direct_long_context(
     rows: List[dict],
     question: str,
@@ -271,6 +288,7 @@ def run_grounded_agent(
         "mode": mode_label,
         "groups": (output.get("analysis") or {}).get("groups", []),
         "pred_by_key": pred_by_key,
+        "raw_pred_by_key": _first_output_facts(trace),
         "stats": output.get("stats", {}),
         "latencies_ms": latencies_ms,
         "prompt_tokens": p_tok,

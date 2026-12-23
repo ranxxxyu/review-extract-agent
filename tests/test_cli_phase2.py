@@ -197,7 +197,7 @@ class TestCLISession:
         config = AgentConfig()
         with patch("extract_agent.cli.session.ReviewAnalysisAgent"):
             session = CLISession(config=config, mode="fast")
-        assert re.match(r"^[0-9a-f]{8}$", session.session_id)
+        assert re.match(r"^[0-9a-f]{8}_\d{14}$", session.session_id)
 
     @patch("extract_agent.cli.session.ReviewAnalysisAgent")
     def test_analyze_increments_counter(self, mock_cls):
@@ -244,10 +244,12 @@ class TestCLISession:
         )
         session.analyze("测试")
 
-        result_file = session.output_dir / "result_001.json"
+        result_file = session.output_dir / "result.json"
         assert result_file.is_file()
-        data = json.loads(result_file.read_text(encoding="utf-8"))
-        assert data["original_text"] == "测试评论"
+        records = json.loads(result_file.read_text(encoding="utf-8"))
+        assert len(records) == 1
+        assert records[0]["text"] == "测试"
+        assert records[0]["result"]["original_text"] == "测试评论"
 
     @patch("extract_agent.cli.session.ReviewAnalysisAgent")
     def test_close_writes_meta(self, mock_cls, tmp_path):

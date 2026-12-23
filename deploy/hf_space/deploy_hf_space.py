@@ -21,6 +21,7 @@ IGNORE_PATTERNS = shutil.ignore_patterns(
     ".understand-anything",
     ".env",
     ".env.*",
+    ".venv",
     "__pycache__",
     "*.pyc",
     "*.pyo",

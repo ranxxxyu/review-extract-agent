@@ -12,7 +12,7 @@ from extract_agent.eval.agreement import (
     sample_for_human_annotation,
     score_review_hardness,
 )
-from extract_agent.eval.baselines import _extract_usage_by_model
+from extract_agent.eval.baselines import _extract_usage_by_model, _first_output_facts
 from extract_agent.eval.metrics import (
     compute_evidence_overlap_metrics,
     summarize_cost_and_latency,
@@ -33,9 +33,9 @@ from extract_agent.eval.runner import (
 
 def test_resolve_model_pricing_exact_prefix_and_override():
     assert resolve_model_pricing("qwen-plus") == (0.0008, 0.0020)
-    assert resolve_model_pricing("qwen4-max") == (0.0025, 0.0100)
+    assert resolve_model_pricing("qwen4-max") == (0.0100, 0.0300)
     assert resolve_model_pricing("qwen-plus-2026-01-01") == (0.0008, 0.0020)
-    assert resolve_model_pricing("dashscope/qwen-flash") == (0.0002, 0.0008)
+    assert resolve_model_pricing("dashscope/qwen-flash") == (0.00015, 0.0015)
     assert resolve_model_pricing("synthetic-fixture") == (0.0, 0.0)
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -52,14 +52,14 @@ def test_estimate_tiered_cost_and_summarize_backward_compatible():
     }
     tiered = estimate_tiered_cost(usage_by_model)
     # qwen-plus: 10*0.0008 + 2*0.002 = 0.008 + 0.004 = 0.012
-    # qwen4-max: 2*0.0025 + 1*0.010 = 0.005 + 0.010 = 0.015
+    # qwen4-max: 2*0.010 + 1*0.030 = 0.020 + 0.030 = 0.050
     assert tiered["total_tokens"] == 15000
-    assert tiered["estimated_cost_cny"] == 0.027
+    assert tiered["estimated_cost_cny"] == 0.062
     assert tiered["cost_by_model"]["qwen-plus"] == 0.012
-    assert tiered["cost_by_model"]["qwen4-max"] == 0.015
+    assert tiered["cost_by_model"]["qwen4-max"] == 0.05
 
     perf = summarize_cost_and_latency([100.0, 300.0, 200.0], usage_by_model=usage_by_model)
-    assert perf["estimated_cost_cny"] == 0.027
+    assert perf["estimated_cost_cny"] == 0.062
     assert perf["p50_ms"] == 200.0
     assert "cost_by_model" in perf
 
@@ -208,3 +208,38 @@ def test_subset_slicing_and_markdown_rendering():
     md = render_subset_markdown([sub], "demo.jsonl", 1, label="人工复核高难子集")
     assert "人工复核高难子集独立评测（1 条）" in md
     assert "grounded_agent_v3_cascade(t=0.7)" in md
+
+
+def test_first_output_grounding_is_reported_separately_from_validated():
+    """Post-validation facts are 100% grounded by construction, so first outputs must be scored on their own."""
+    row = {"product_id": "A", "review_id": "1", "source": "s", "text": "温度高的时候容易死机"}
+    cached_row = {"product_id": "A", "review_id": "2", "source": "s", "text": "续航很好"}
+    key, cached_key = review_key(row), review_key(cached_row)
+    fact = {"aspect": "续航", "polarity": "negative", "target": "reviewed_product",
+            "opinion": "容易死机", "condition": "", "quote": "温度高的时候容易死机"}
+    trace = [
+        {"operation": "extract", "review_key": key,
+         "content": json.dumps({"facts": [{**fact, "condition": "户外温度高"}]}, ensure_ascii=False)},
+        {"operation": "repair", "review_key": key, "content": json.dumps({"facts": [fact]}, ensure_ascii=False)},
+        {"operation": "extract", "review_key": cached_key, "cache_hit": True},
+    ]
+    first = _first_output_facts(trace)
+    # Repairs never overwrite the first output; cache hits have no first output to score
+    assert first == {key: [{**fact, "condition": "户外温度高"}]}
+    assert _first_output_facts([{"operation": "extract", "review_key": key, "content": "not json"}]) == {key: []}
+
+    result = evaluate_predictions([row, cached_row], {key: [fact]}, [], {
+        "mode": "ours", "pred_by_key": {key: [fact]}, "raw_pred_by_key": first,
+    })
+    assert result["grounding"]["grounding_rate"] == 0.0
+    assert result["grounding_validated"]["grounding_rate"] == 1.0
+    md = render_ablation_markdown([result], "d", 2)
+    assert "首次输出定位率 | 校验后定位率" in md
+    assert "| 0.0% | 100.0% |" in md
+
+
+def test_grounding_without_any_fact_is_not_rendered_as_perfect():
+    row = {"product_id": "A", "review_id": "1", "source": "s", "text": "续航很好"}
+    result = evaluate_predictions([row], {}, [], {"mode": "direct_long_context", "pred_by_key": {}})
+    md = render_ablation_markdown([result], "d", 1)
+    assert "| - | - |" in md

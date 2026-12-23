@@ -12,7 +12,7 @@
 - **Layer 2（多评论决策分析引擎）**：使用 **LangGraph + SQLite Checkpoint** 编排带条件分支、可中断恢复（`interrupt` / `Command(resume)`）与增量缓存的工作流。
 
 ## 权衡与依据
-- **Layer 1 为什么拒绝 ReAct？** ReAct 每一步都要把历史工具描述和观察结果重新送进模型推理下一步，对固定流水线会白白增加 3–5 倍 Token 消耗和延迟，且引入不必要的工具调用失误。
+- **Layer 1 为什么拒绝 ReAct？** ReAct 每一步都要把历史工具描述和观察结果重新送进模型推理下一步，对固定流水线会增加不必要的模型调用、Token 消耗和延迟，还可能引入工具调用失误。这是设计分析，未做 ReAct 对照实验。
 - **Layer 2 为什么需要 LangGraph？** 多评论批处理存在真实的状态机需求：批量执行到一半失败需要断点续跑、校验失败需要进入 Self-Repair 分支、修复耗尽需要挂起等待人工修正（HITL）再从原节点继续。LangGraph 的 Checkpoint 与 `interrupt` 精准匹配这一需求。
 
 ## 代价与接受条件

@@ -17,12 +17,20 @@ from extract_agent.cli.commands.interactive import (
     _handle_command,
     _cmd_mode,
     _cmd_full,
+    _ReplContext,
 )
 from extract_agent.cli.session import CLISession
 from extract_agent.cli.main import app
 from extract_agent.config import AgentConfig
 
 runner = CliRunner()
+
+
+def _make_ctx(session: CLISession) -> _ReplContext:
+    """REPL 命令操作的是上下文；这里放入一个已创建的 session"""
+    ctx = _ReplContext(config=session.config, mode=session.mode, full=session.full_output)
+    ctx.set_session(session)
+    return ctx
 
 MOCK_RESULT = {
     "original_text": "测试评论",
@@ -51,35 +59,44 @@ class TestReplCommands:
     """测试 REPL 内置命令"""
 
     @patch("extract_agent.cli.session.ReviewAnalysisAgent")
-    def _make_session(self, mock_cls):
+    def _make_repl_ctx(self, mock_cls):
         mock_agent = MagicMock()
         mock_agent.run.return_value = MOCK_RESULT
         mock_cls.return_value = mock_agent
-        return CLISession(config=AgentConfig(), mode="agent")
+        return _make_ctx(CLISession(config=AgentConfig(), mode="agent"))
 
     def test_exit_command(self):
-        session = self._make_session()
-        assert _handle_command("/exit", session) is True
+        ctx = self._make_repl_ctx()
+        assert _handle_command("/exit", ctx) is True
 
     def test_quit_command(self):
-        session = self._make_session()
-        assert _handle_command("/quit", session) is True
+        ctx = self._make_repl_ctx()
+        assert _handle_command("/quit", ctx) is True
 
     def test_help_command(self):
-        session = self._make_session()
-        assert _handle_command("/help", session) is False
+        ctx = self._make_repl_ctx()
+        assert _handle_command("/help", ctx) is False
 
     def test_unknown_command(self):
-        session = self._make_session()
-        assert _handle_command("/unknown", session) is False
+        ctx = self._make_repl_ctx()
+        assert _handle_command("/unknown", ctx) is False
 
     def test_history_command_empty(self):
-        session = self._make_session()
-        assert _handle_command("/history", session) is False
+        ctx = self._make_repl_ctx()
+        assert _handle_command("/history", ctx) is False
 
     def test_session_command(self):
-        session = self._make_session()
-        assert _handle_command("/session", session) is False
+        ctx = self._make_repl_ctx()
+        assert _handle_command("/session", ctx) is False
+
+    def test_commands_before_session_created(self):
+        """尚未分析时没有 session，命令应正常返回，设置写入上下文"""
+        ctx = _ReplContext(config=AgentConfig(), mode="agent", full=False)
+        for command in ("/history", "/session", "/mode fast", "/full on"):
+            assert _handle_command(command, ctx) is False
+        assert ctx.session is None
+        assert ctx.mode == "fast"
+        assert ctx.full is True
 
 
 class TestModeSwitch:
@@ -90,7 +107,9 @@ class TestModeSwitch:
         mock_cls.return_value = MagicMock()
         session = CLISession(config=AgentConfig(), mode="agent")
 
-        _cmd_mode("fast", session)
+        ctx = _make_ctx(session)
+        _cmd_mode("fast", ctx)
+        assert ctx.mode == "fast"
         assert session.mode == "fast"
 
     @patch("extract_agent.cli.session.ReviewAnalysisAgent")
@@ -98,7 +117,9 @@ class TestModeSwitch:
         mock_cls.return_value = MagicMock()
         session = CLISession(config=AgentConfig(), mode="fast")
 
-        _cmd_mode("agent", session)
+        ctx = _make_ctx(session)
+        _cmd_mode("agent", ctx)
+        assert ctx.mode == "agent"
         assert session.mode == "agent"
 
     @patch("extract_agent.cli.session.ReviewAnalysisAgent")
@@ -106,7 +127,9 @@ class TestModeSwitch:
         mock_cls.return_value = MagicMock()
         session = CLISession(config=AgentConfig(), mode="agent")
 
-        _cmd_mode("invalid", session)
+        ctx = _make_ctx(session)
+        _cmd_mode("invalid", ctx)
+        assert ctx.mode == "agent"
         assert session.mode == "agent"  # 不应改变
 
 
@@ -119,7 +142,9 @@ class TestFullSwitch:
         session = CLISession(config=AgentConfig(), mode="fast")
         assert session.full_output is False
 
-        _cmd_full("on", session)
+        ctx = _make_ctx(session)
+        _cmd_full("on", ctx)
+        assert ctx.full is True
         assert session.full_output is True
 
     @patch("extract_agent.cli.session.ReviewAnalysisAgent")
@@ -127,7 +152,9 @@ class TestFullSwitch:
         mock_cls.return_value = MagicMock()
         session = CLISession(config=AgentConfig(), mode="fast", full_output=True)
 
-        _cmd_full("off", session)
+        ctx = _make_ctx(session)
+        _cmd_full("off", ctx)
+        assert ctx.full is False
         assert session.full_output is False
 
     @patch("extract_agent.cli.session.ReviewAnalysisAgent")
@@ -135,7 +162,9 @@ class TestFullSwitch:
         mock_cls.return_value = MagicMock()
         session = CLISession(config=AgentConfig(), mode="fast")
 
-        _cmd_full("maybe", session)
+        ctx = _make_ctx(session)
+        _cmd_full("maybe", ctx)
+        assert ctx.full is False
         assert session.full_output is False  # 不应改变
 
 

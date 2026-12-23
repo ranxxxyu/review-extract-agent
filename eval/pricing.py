@@ -6,20 +6,23 @@ from pathlib import Path
 from typing import Any, Dict, Mapping, Optional, Tuple
 
 # Standard unit: CNY per 1,000 tokens (input, output).
-# Verified against Alibaba Cloud Bailian (DashScope) standard pay-as-you-go rates.
+# List prices, Alibaba Cloud Bailian, Beijing region, non-thinking mode, lowest input-length tier; checked 2026-12-23:
+# https://help.aliyun.com/zh/model-studio/model-pricing
+# Discounts, context caching and higher tiers are not modelled. Entries marked "unverified" were not on that check;
+# pass pricing overrides for exact billing.
 DEFAULT_MODEL_PRICING_CNY: Dict[str, Tuple[float, float]] = {
-    "qwen-flash": (0.0002, 0.0008),
+    "qwen-flash": (0.00015, 0.0015),
     "qwen3.7-flash": (0.0002, 0.0008),
-    "qwen3.8-flash": (0.0002, 0.0008),
-    "qwen-turbo": (0.0003, 0.0006),
+    "qwen3.8-flash": (0.0008, 0.0027),
+    "qwen-turbo": (0.0003, 0.0006),  # unverified
     "qwen-plus": (0.0008, 0.0020),
-    "qwen3.5-plus": (0.0008, 0.0020),
-    "qwen4-plus": (0.0008, 0.0020),
-    "qwen-max": (0.0025, 0.0100),
-    "qwen4-max": (0.0025, 0.0100),
-    "qwen-4": (0.0025, 0.0100),
-    "deepseek-chat": (0.0020, 0.0080),
-    "deepseek-reasoner": (0.0040, 0.0160),
+    "qwen3.5-plus": (0.0008, 0.0048),
+    "qwen4-plus": (0.0008, 0.0020),  # unverified
+    "qwen-max": (0.0024, 0.0096),
+    "qwen4-max": (0.0100, 0.0300),
+    "qwen-4": (0.0025, 0.0100),  # unverified
+    "deepseek-chat": (0.0020, 0.0080),  # unverified
+    "deepseek-reasoner": (0.0040, 0.0160),  # unverified
     "synthetic-fixture": (0.0, 0.0),
     "local": (0.0, 0.0),
     "vllm": (0.0, 0.0),

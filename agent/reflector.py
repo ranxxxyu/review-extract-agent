@@ -91,7 +91,7 @@ class ResultReflector:
         sentiment: Dict[str, Any],
     ) -> ReflectionResult:
         """对分析结果执行单轮反思（增量修订模式）"""
-        start = time.time()
+        start = time.perf_counter()
 
         keywords_json = json.dumps(keywords, ensure_ascii=False)
         sentiment_json = json.dumps(sentiment, ensure_ascii=False)
@@ -118,7 +118,7 @@ class ResultReflector:
                 raise json.JSONDecodeError("无法从反思输出中提取 JSON", raw, 0)
 
             result = json.loads(json_str)
-            elapsed = round((time.time() - start) * 1000, 2)
+            elapsed = round((time.perf_counter() - start) * 1000, 2)
 
             return ReflectionResult(
                 passed=result.get("passed", True),
@@ -132,7 +132,7 @@ class ResultReflector:
 
         except json.JSONDecodeError as e:
             logger.warning("反思结果 JSON 解析失败: %s", e)
-            elapsed = round((time.time() - start) * 1000, 2)
+            elapsed = round((time.perf_counter() - start) * 1000, 2)
             return ReflectionResult(
                 passed=True,
                 issues=[{"type": "parse_error", "detail": str(e), "severity": "low"}],
@@ -141,7 +141,7 @@ class ResultReflector:
             )
         except Exception as e:
             logger.exception("反思器执行异常")
-            elapsed = round((time.time() - start) * 1000, 2)
+            elapsed = round((time.perf_counter() - start) * 1000, 2)
             return ReflectionResult(
                 passed=True,
                 issues=[{"type": "execution_error", "detail": str(e), "severity": "low"}],
