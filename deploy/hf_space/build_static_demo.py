@@ -95,114 +95,117 @@ STATIC_ADAPTER_JS = r"""(() => {
     return { count, start: firstStart, end: firstStart === -1 ? -1 : firstStart + quoteChars.length };
   }
 
+  // Same format as review_key in comparison/contracts.py (note the space after the comma)
+  function reviewKey(productId, reviewId) {
+    return `[${JSON.stringify(productId)}, ${JSON.stringify(reviewId)}]`;
+  }
+
+  // Port of _restore_line_breaks: tolerate only line-break differences and return the original text
+  function restoreLineBreaks(source, fragment, unique = false) {
+    const isLineBreak = (char) => char === "\r" || char === "\n";
+    const needle = Array.from(fragment).filter((char) => !isLineBreak(char)).join("");
+    if (source.includes(fragment) || !needle.trim()) return fragment;
+    const chars = Array.from(source);
+    const kept = chars.map((_, i) => i).filter((i) => !isLineBreak(chars[i]));
+    const span = findCodePointSpan(kept.map((i) => chars[i]).join(""), needle);
+    if (span.count === 0 || (unique && span.count > 1)) return fragment;
+    return chars.slice(kept[span.start], kept[span.end - 1] + 1).join("");
+  }
+
+  // Every contract violation of one fact as [field, message]; messages match comparison/contracts.py
+  function factErrors(text, fact, allowedSet) {
+    const errors = [];
+    if (!fact.aspect) errors.push(["aspect", "事实 aspect 必须为 1..20 字符的非空字符串"]);
+    else if (!allowedSet.has(fact.aspect)) errors.push(["aspect", `事实包含未在计划中的方面: ${fact.aspect}`]);
+    if (!["positive", "negative", "neutral"].includes(fact.polarity)) errors.push(["polarity", "事实包含未知情感或评价对象"]);
+    if (!["reviewed_product", "other_product", "uncertain"].includes(fact.target)) errors.push(["target", "事实包含未知情感或评价对象"]);
+    const span = findCodePointSpan(text, fact.quote);
+    if (span.count === 0) errors.push(["quote", "引用不是原文连续片段"]);
+    else if (span.count > 1) errors.push(["quote", "引用位置不唯一，请提供包含更多上下文的原文"]);
+    if (!fact.opinion || !fact.quote.includes(fact.opinion)) errors.push(["opinion", "观点必须是引用内的原文片段"]);
+    if (fact.condition && !fact.quote.includes(fact.condition)) errors.push(["condition", "条件必须是引用内的原文片段，未说明时留空"]);
+    return errors;
+  }
+
+  // Raise one error listing all violations so a single repair round can address them
   function validateFactsBrowser(row, payload, allowedAspects) {
     if (!payload || !Array.isArray(payload.facts)) {
       throw new Error("返回 JSON 缺少 facts 数组");
     }
     const allowedSet = new Set(allowedAspects);
-    const validPolarities = new Set(["positive", "negative", "neutral"]);
-    const validTargets = new Set(["reviewed_product", "other_product", "uncertain"]);
-    const verified = [];
+    const lines = [];
+    const verified = payload.facts.map((item, idx) => {
+      const fact = {};
+      for (const field of ["aspect", "polarity", "target", "opinion", "condition", "quote"]) {
+        fact[field] = String(item?.[field] || "").trim();
+      }
+      fact.quote = restoreLineBreaks(row.text, fact.quote, true);
+      fact.opinion = restoreLineBreaks(fact.quote, fact.opinion);
+      fact.condition = restoreLineBreaks(fact.quote, fact.condition);
 
-    for (let idx = 0; idx < payload.facts.length; idx++) {
-      const f = payload.facts[idx] || {};
-      const aspect = String(f.aspect || "").trim();
-      const polarity = String(f.polarity || "").trim();
-      const target = String(f.target || "").trim();
-      const opinion = String(f.opinion || "").trim();
-      const condition = String(f.condition || "").trim();
-      const quote = String(f.quote || "").trim();
+      const aspectLabel = Array.from(fact.aspect).slice(0, 20).join("");
+      const label = `第 ${idx + 1} 条事实${aspectLabel ? `（${aspectLabel}）` : ""}`;
+      for (const [field, message] of factErrors(row.text, fact, allowedSet)) {
+        lines.push(`${label}${field}：${message}`);
+      }
 
-      if (!allowedSet.has(aspect)) throw new Error(`事实包含未在计划中的方面: ${aspect}`);
-      if (!validPolarities.has(polarity)) throw new Error(`非法 polarity: ${polarity}`);
-      if (!validTargets.has(target)) throw new Error(`非法 target: ${target}`);
-      if (!opinion || !quote) throw new Error("opinion 与 quote 不能为空");
-      if (!quote.includes(opinion)) throw new Error(`opinion 必须是 quote 的连续子串: ${opinion}`);
-      if (condition && !quote.includes(condition)) throw new Error(`condition 必须是 quote 的连续子串: ${condition}`);
-
-      const span = findCodePointSpan(row.text, quote);
-      if (span.count === 0) throw new Error(`quote 未在原文中找到: ${quote}`);
-      if (span.count > 1) throw new Error(`quote 在原文中出现多次，请扩大上下文使其唯一: ${quote}`);
-
-      verified.push({
+      const span = findCodePointSpan(row.text, fact.quote);
+      return {
         product_id: row.product_id,
         review_id: row.review_id,
-        aspect,
-        polarity,
-        target,
-        opinion,
-        condition,
-        quote,
+        ...fact,
         start: span.start,
         end: span.end,
         source: row.source,
         fact_id: `${row.product_id}:${row.review_id}:${idx}`,
-      });
-    }
+      };
+    });
+    if (lines.length === 1) throw new Error(lines[0]);
+    if (lines.length > 1) throw new Error(`共 ${lines.length} 处错误，请全部修复：\n${lines.join("；\n")}`);
     return verified;
   }
 
+  // Same counting rules and field names as compare_products in comparison/analytics.py
   function aggregateDeterministic(rows, results, productIds, aspects) {
+    const keyOf = (row) => reviewKey(row.product_id, row.review_id);
+    const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
     const groups = [];
     for (const product of productIds) {
       const prodRows = rows.filter((r) => r.product_id === product);
-      const total = prodRows.length;
-      const analyzed = prodRows.filter((r) => results[JSON.stringify([r.product_id, r.review_id])]?.status === "ok").length;
-      const excluded = prodRows.filter((r) => results[JSON.stringify([r.product_id, r.review_id])]?.status === "excluded").length;
+      const okRows = prodRows.filter((r) => results[keyOf(r)]?.status === "ok");
 
       for (const aspect of aspects) {
-        const evidence = [];
-        const mentionSet = new Set();
-        const negSet = new Set();
-        const posSet = new Set();
-        const neuSet = new Set();
-        const condMap = new Map();
+        const evidence = okRows
+          .flatMap((r) => results[keyOf(r)].facts)
+          .filter((f) => f.aspect === aspect && f.target === "reviewed_product")
+          .map(({ aspect: _aspect, target: _target, ...item }) => item)
+          .sort((a, b) => compare(a.review_id, b.review_id) || a.start - b.start || compare(a.fact_id, b.fact_id));
+        const countReviews = (items) => new Set(items.map((f) => f.review_id)).size;
+        const byPolarity = (polarity) => evidence.filter((f) => f.polarity === polarity);
 
-        for (const r of prodRows) {
-          const k = JSON.stringify([r.product_id, r.review_id]);
-          const res = results[k];
-          if (!res || res.status !== "ok") continue;
-          for (const f of res.facts || []) {
-            if (f.aspect !== aspect || f.target !== "reviewed_product") continue;
-            evidence.push({ ...f, text: r.text });
-            mentionSet.add(r.review_id);
-            if (f.polarity === "negative") {
-              negSet.add(r.review_id);
-              if (f.condition) {
-                if (!condMap.has(f.condition)) condMap.set(f.condition, new Set());
-                condMap.get(f.condition).add(r.review_id);
-              }
-            } else if (f.polarity === "positive") {
-              posSet.add(r.review_id);
-            } else {
-              neuSet.add(r.review_id);
-            }
-          }
-        }
-
-        const mention = mentionSet.size;
-        const negative = negSet.size;
-        const conditions = Array.from(condMap.entries())
-          .map(([condition, set]) => ({ condition, negative_reviews: set.size }))
-          .sort((a, b) => b.negative_reviews - a.negative_reviews);
-
+        const negatives = byPolarity("negative");
+        const negative = countReviews(negatives);
+        const mention = countReviews(evidence);
         groups.push({
           product_id: product,
           aspect,
-          total_reviews: total,
-          analyzed_reviews: analyzed,
-          excluded_reviews: excluded,
+          total_reviews: prodRows.length,
+          analyzed_reviews: okRows.length,
+          excluded_reviews: prodRows.length - okRows.length,
           mention_reviews: mention,
           negative_reviews: negative,
-          positive_reviews: posSet.size,
-          neutral_reviews: neuSet.size,
-          negative_rate: mention > 0 ? Number((negative / mention).toFixed(4)) : null,
-          conditions,
+          positive_reviews: countReviews(byPolarity("positive")),
+          neutral_reviews: countReviews(byPolarity("neutral")),
+          negative_share_of_analyzed: okRows.length ? negative / okRows.length : null,
+          evidence_status: mention ? "observed" : "no_observed_evidence",
           evidence,
+          negative_conditions: Array.from(new Set(negatives.map((f) => f.condition)))
+            .map((condition) => ({ condition, review_count: countReviews(negatives.filter((f) => f.condition === condition)) }))
+            .sort((a, b) => b.review_count - a.review_count || compare(a.condition, b.condition)),
         });
       }
     }
-    return groups;
+    return { groups, review_texts: Object.fromEntries(rows.map((r) => [keyOf(r), r.text])) };
   }
 
   function renderMarkdownReport(question, groups, status) {
@@ -212,11 +215,12 @@ STATIC_ADAPTER_JS = r"""(() => {
       `- **问题**：${question}`,
       "- **计算方式**：浏览器端严格校验 `[start, end)` 原文合约后确定性聚合（零 LLM 算数）。",
       "",
-      "| 商品 | 方面 | 提及 | 负面 | 正面 | 中立 | 负面占比 |",
+      "| 商品 | 方面 | 提及 | 负面 | 正面 | 中立 | 负面/已分析 |",
       "| :--- | :--- | :---: | :---: | :---: | :---: | :---: |",
     ];
     for (const g of groups) {
-      const rate = g.negative_rate == null ? "N/A" : `${(g.negative_rate * 100).toFixed(1)}%`;
+      const share = g.negative_share_of_analyzed;
+      const rate = share == null ? "不可计算" : `${(share * 100).toFixed(1)}%`;
       lines.push(`| ${g.product_id} | ${g.aspect} | ${g.mention_reviews} | ${g.negative_reviews} | ${g.positive_reviews} | ${g.neutral_reviews} | ${rate} |`);
     }
     return lines.join("\n");
@@ -314,7 +318,7 @@ STATIC_ADAPTER_JS = r"""(() => {
 
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i];
-      const key = JSON.stringify([row.product_id, row.review_id]);
+      const key = reviewKey(row.product_id, row.review_id);
       const userPrompt = `商品: ${row.product_id}\n评论原文:\n${row.text}`;
 
       let ok = false;
@@ -386,8 +390,8 @@ STATIC_ADAPTER_JS = r"""(() => {
     }
 
     const t0 = performance.now();
-    const groups = aggregateDeterministic(rows, results, productIds, aspects);
-    send({ type: "aggregate_done", groups: groups.length, elapsed_ms: Math.round(performance.now() - t0) });
+    const analysis = aggregateDeterministic(rows, results, productIds, aspects);
+    send({ type: "aggregate_done", groups: analysis.groups.length, elapsed_ms: Math.round(performance.now() - t0) });
     send({
       type: "result",
       data: {
@@ -395,8 +399,8 @@ STATIC_ADAPTER_JS = r"""(() => {
         status: "completed",
         plan,
         stats,
-        analysis: { groups },
-        report: renderMarkdownReport(body.question, groups, "completed"),
+        analysis,
+        report: renderMarkdownReport(body.question, analysis.groups, "completed"),
       },
     });
     send({ type: "done", run_id: runId });
@@ -444,7 +448,7 @@ STATIC_ADAPTER_JS = r"""(() => {
       // Handle live BYOK HITL resume
       if (livePendingRuns.has(runId)) {
         const ctx = livePendingRuns.get(runId);
-        const byKey = new Map(ctx.rows.map((r) => [JSON.stringify([r.product_id, r.review_id]), r]));
+        const byKey = new Map(ctx.rows.map((r) => [reviewKey(r.product_id, r.review_id), r]));
         try {
           for (const k of body.exclude || []) {
             ctx.results[k] = { status: "excluded", facts: [] };
@@ -458,7 +462,7 @@ STATIC_ADAPTER_JS = r"""(() => {
         }
         const excludedCount = Object.values(ctx.results).filter((r) => r.status === "excluded").length;
         const status = excludedCount > 0 ? "partial" : "completed";
-        const groups = aggregateDeterministic(ctx.rows, ctx.results, ctx.plan.product_ids, ctx.plan.aspects);
+        const analysis = aggregateDeterministic(ctx.rows, ctx.results, ctx.plan.product_ids, ctx.plan.aspects);
         ctx.stats.needs_review_count = 0;
         ctx.stats.excluded_count = excludedCount;
         livePendingRuns.delete(runId);
@@ -468,8 +472,8 @@ STATIC_ADAPTER_JS = r"""(() => {
             status,
             plan: ctx.plan,
             stats: ctx.stats,
-            analysis: { groups },
-            report: renderMarkdownReport(ctx.question, groups, status),
+            analysis,
+            report: renderMarkdownReport(ctx.question, analysis.groups, status),
           }),
           { status: 200, headers: { "Content-Type": "application/json" } }
         );
@@ -509,7 +513,7 @@ STATIC_ADAPTER_JS = r"""(() => {
 })();
 """
 
-BYOK_PANEL_HTML = """      <div id="byokPanel" class="field hidden" style="padding:12px;border:1px solid #d0d7de;border-radius:8px;background:#f8fafc;margin-bottom:12px;">
+BYOK_PANEL_HTML = """      <div id="byokPanel" class="field hidden" style="padding:12px;border:1px solid var(--border);border-radius:8px;margin-bottom:12px;">
         <div style="font-weight:600;margin-bottom:8px;">🔑 真实 LLM 体验（BYOK · 浏览器直连你的 OpenAI 兼容端点，Key 仅存于当前页面内存）</div>
         <div class="row-2" style="margin-bottom:8px;">
           <div class="field">
@@ -532,8 +536,8 @@ BYOK_PANEL_HTML = """      <div id="byokPanel" class="field hidden" style="paddi
           </div>
         </div>
         <div class="field">
-          <label for="liveReviewsPaste">直接粘贴/编辑 JSONL 评论（也可在上方上传 .jsonl 文件，上传后优先生效）</label>
-          <textarea id="liveReviewsPaste" rows="4" style="width:100%;font-family:monospace;font-size:12px;padding:8px;border:1px solid #cbd5e1;border-radius:6px;">{"product_id": "PhoneA", "review_id": "r1", "source": "demo", "text": "充电确实很快，半小时就满了，但开5G打游戏续航掉电很快。"}
+          <label for="liveReviewsPaste">直接粘贴/编辑 JSONL 评论（也可在下方上传 .jsonl 文件，上传后优先生效）</label>
+          <textarea id="liveReviewsPaste" rows="4" style="width:100%;font-family:monospace;font-size:12px;padding:8px;border:1px solid var(--border);border-radius:6px;">{"product_id": "PhoneA", "review_id": "r1", "source": "demo", "text": "充电确实很快，半小时就满了，但开5G打游戏续航掉电很快。"}
 {"product_id": "PhoneA", "review_id": "r2", "source": "demo", "text": "续航日常通勤够用，比我之前用的旧款强多了。"}
 {"product_id": "PhoneB", "review_id": "r3", "source": "demo", "text": "续航很稳一天一充，不过原装充电器充电速度一般。"}</textarea>
         </div>
@@ -669,7 +673,18 @@ def build_static_space(output_dir: Path) -> None:
     )
     (output_dir / "static_adapter.js").write_text(STATIC_ADAPTER_JS, encoding="utf-8")
     shutil.copy2(web_dir / "style.css", output_dir / "style.css")
-    shutil.copy2(web_dir / "app.js", output_dir / "app.js")
+
+    # The full app only accepts uploaded files; the demo also has a paste box.
+    app_js = (web_dir / "app.js").read_text(encoding="utf-8")
+    upload_guard = 'if (sampleVal === "upload" && !state.uploadedReviews) return alert("请先上传有效的 JSONL 评论文件");'
+    if app_js.count(upload_guard) != 1:
+        raise RuntimeError("web/app.js 的上传检查已变化，请同步更新 build_static_demo.py")
+    app_js = app_js.replace(
+        upload_guard,
+        'if (sampleVal === "upload" && !state.uploadedReviews && !$("liveReviewsPaste").value.trim()) '
+        'return alert("请粘贴评论或上传有效的 JSONL 评论文件");',
+    )
+    (output_dir / "app.js").write_text(app_js, encoding="utf-8")
 
     html = (web_dir / "index.html").read_text(encoding="utf-8")
     html = html.replace('href="/ui/style.css"', 'href="./style.css"')

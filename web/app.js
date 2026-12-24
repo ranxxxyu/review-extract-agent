@@ -16,6 +16,11 @@
       .replace(/"/g, "&quot;");
   }
 
+  // Same format as review_key in comparison/contracts.py (note the space after the comma)
+  function reviewKey(productId, reviewId) {
+    return `[${JSON.stringify(productId)}, ${JSON.stringify(reviewId)}]`;
+  }
+
   // Match Python Unicode code-point [start, end) slicing even with emoji
   function renderHighlightedText(fullText, start, end) {
     const chars = Array.from(fullText || "");
@@ -124,7 +129,7 @@
     const failedMap = pending.failed || {};
     const reviewsByKey = {};
     (pending.reviews || []).forEach((r) => {
-      reviewsByKey[JSON.stringify([r.product_id, r.review_id])] = r;
+      reviewsByKey[reviewKey(r.product_id, r.review_id)] = r;
     });
 
     Object.entries(failedMap).forEach(([key, info]) => {
@@ -170,7 +175,7 @@
     }
 
     list.innerHTML = items.map((item) => {
-      const rKey = JSON.stringify([item.product_id || group.product_id, item.review_id]);
+      const rKey = reviewKey(item.product_id || group.product_id, item.review_id);
       const fullText = reviewTexts[rKey] || item.quote;
       const highlighted = reviewTexts[rKey]
         ? renderHighlightedText(fullText, item.start, item.end)
